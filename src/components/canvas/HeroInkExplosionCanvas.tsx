@@ -27,6 +27,18 @@ export interface AstrolabePulseState {
   y: number;
 }
 
+export interface AstrolabeLinkNode {
+  x: number;
+  y: number;
+  color: string;
+  isPrimary: boolean;
+}
+
+export interface AstrolabeActiveLinksState {
+  active: boolean;
+  nodes: AstrolabeLinkNode[];
+}
+
 interface Meteor3D {
   ringIndex: 0 | 1 | 2;
   angle: number;
@@ -135,6 +147,7 @@ interface HeroInkExplosionCanvasProps {
   astrolabeSpinRef?: React.RefObject<number>;
   astrolabeHoverRef?: React.RefObject<AstrolabeHoverState>;
   astrolabePulseRef?: React.RefObject<AstrolabePulseState>;
+  astrolabeLinksRef?: React.RefObject<AstrolabeActiveLinksState>;
   className?: string;
 }
 
@@ -156,6 +169,7 @@ export function HeroInkExplosionCanvas({
   astrolabeSpinRef,
   astrolabeHoverRef,
   astrolabePulseRef,
+  astrolabeLinksRef,
   className = "",
 }: HeroInkExplosionCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -627,10 +641,10 @@ export function HeroInkExplosionCanvas({
       if (af > 0.015) {
         const vis = af * Math.max(0.22, 1 - astroBurst * 0.6) * (isMobile ? 0.72 : 1);
 
-        // Articulated 3D Gimbal Rings + Degree Ticks + Inner Vernier Arcs
+        // Articulated 3D Gimbal Rings (Poised in Pillar Sculpture) + Degree Ticks + Inner Vernier Arcs
         for (let r = 0; r < 3; r++) {
           const spec = astroRingsScratch[r];
-          const ringYaw = astroYawBase + timeSec * spec.speed * 0.18;
+          const ringYaw = astroYawBase;
           const ringRad = astroR * spec.rMult * burstScale;
 
           ctx.strokeStyle = r === 1 ? "rgba(157,184,251,0.52)" : "rgba(47,107,242,0.58)";
@@ -709,48 +723,7 @@ export function HeroInkExplosionCanvas({
           }
         }
 
-        // Pillar 03 Backend: Pulsing Radial Data Spokes
-        const backendWeight = Math.max(0, 1 - Math.abs(astroPillar - 2));
-        if (backendWeight > 0.08) {
-          for (let k = 0; k < 6; k++) {
-            const ang = (k / 6) * Math.PI * 2 + astroYawBase * 0.5 + timeSec * 0.25;
-            const spokeR = astroR * 0.94 * burstScale;
-            ringOrbitPoint3DInto(spokeR, 0, 0.72, (k % 3 - 1) * 1.05, ang, 1);
-            project3DInto(
-              ringOut.x,
-              ringOut.y,
-              ringOut.z,
-              astroYawBase,
-              0.08,
-              astroCx,
-              astroCy,
-              astroFov,
-              0
-            );
-            ctx.strokeStyle = "rgba(157,184,251,0.34)";
-            ctx.lineWidth = 0.9;
-            ctx.globalAlpha = backendWeight * vis * globalAlpha;
-            ctx.beginPath();
-            ctx.moveTo(astroCx, astroCy);
-            ctx.lineTo(projOut.sx, projOut.sy);
-            ctx.stroke();
-
-            const pulseFrac = (timeSec * 0.7 + k * 0.17) % 1;
-            ctx.fillStyle = "#F4F5F8";
-            ctx.globalAlpha = backendWeight * 0.85 * vis * globalAlpha;
-            ctx.beginPath();
-            ctx.arc(
-              astroCx + (projOut.sx - astroCx) * pulseFrac,
-              astroCy + (projOut.sy - astroCy) * pulseFrac,
-              2.2,
-              0,
-              Math.PI * 2
-            );
-            ctx.fill();
-          }
-        }
-
-        // Pillar 04 Database: Vertical Glowing Meridian Connectors linking the 3 Saturn Tiers
+        // Pillar 04 Database: Subtle Glowing Meridian Connectors linking the 3 Saturn Tiers
         const dbWeight = clamp01(astroPillar - 2);
         if (dbWeight > 0.08) {
           for (let m = 0; m < 4; m++) {
@@ -801,7 +774,7 @@ export function HeroInkExplosionCanvas({
             ctx.strokeStyle = "#9DB8FB";
             ctx.lineWidth = 1.05;
             ctx.setLineDash([4, 6]);
-            ctx.globalAlpha = dbWeight * 0.58 * vis * globalAlpha;
+            ctx.globalAlpha = dbWeight * 0.22 * vis * globalAlpha;
             ctx.beginPath();
             ctx.moveTo(topX, topY);
             ctx.lineTo(projOut.sx, projOut.sy);
@@ -835,49 +808,6 @@ export function HeroInkExplosionCanvas({
         ctx.beginPath();
         ctx.arc(astroCx, astroCy, 2.2, 0, Math.PI * 2);
         ctx.fill();
-
-        // Live Hover Laser Tether & Rotating Reticle from Core -> Hovered Orbiting Satellite
-        const hover = astrolabeHoverRef?.current;
-        if (hover && hover.active && af > 0.35 && !isMobile) {
-          const midX = (astroCx + hover.x) * 0.5;
-          const midY = (astroCy + hover.y) * 0.5 - 32;
-          const beamColor = hover.color || "#2F6BF2";
-
-          ctx.save();
-          ctx.strokeStyle = beamColor;
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([5, 6]);
-          ctx.lineDashOffset = -timeSec * 36;
-          ctx.globalAlpha = 0.78 * af * globalAlpha;
-          ctx.beginPath();
-          ctx.moveTo(astroCx, astroCy);
-          ctx.quadraticCurveTo(midX, midY, hover.x, hover.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Travelling light pulse along quadratic tether
-          const tPulse = (timeSec * 1.45) % 1;
-          const invT = 1 - tPulse;
-          const bx = invT * invT * astroCx + 2 * invT * tPulse * midX + tPulse * tPulse * hover.x;
-          const by = invT * invT * astroCy + 2 * invT * tPulse * midY + tPulse * tPulse * hover.y;
-          ctx.fillStyle = "#F4F5F8";
-          ctx.globalAlpha = 0.95 * af * globalAlpha;
-          ctx.beginPath();
-          ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Precision Rotating Target Reticle around hovered orbiting satellite
-          ctx.translate(hover.x, hover.y);
-          ctx.rotate(timeSec * 1.15);
-          ctx.strokeStyle = beamColor;
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([12, 8]);
-          ctx.globalAlpha = 0.72 * af * globalAlpha;
-          ctx.beginPath();
-          ctx.arc(0, 0, 38, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
       }
 
       // 5. Delicate 3D Orbital Guide Rings (fade with intro & dim cleanly under Astrolabe)
@@ -924,7 +854,7 @@ export function HeroInkExplosionCanvas({
         const morphAlpha = m.isAstroMember ? af : 0;
         const ringSpec = astroRingsScratch[m.astroRingIdx];
         const astroRingRad = astroR * ringSpec.rMult * burstScale;
-        const astroRingYaw = astroYawBase + timeSec * ringSpec.speed * 0.18;
+        const astroRingYaw = astroYawBase;
         const astroHeadAngle = m.angle * 0.78 + timeSec * ringSpec.speed * 0.35;
 
         if (morphAlpha > 0.005) {
@@ -1090,6 +1020,138 @@ export function HeroInkExplosionCanvas({
         }
       }
 
+      // 7. Dotted Constellation Tethers + Live Hover Laser (drawn OVER rings & meteors so connections read unmistakably!)
+      if (af > 0.25 && !isMobile) {
+        const vis = af * Math.max(0.22, 1 - astroBurst * 0.6);
+        const linkVis = Math.min(1, (af - 0.25) / 0.35) * vis * globalAlpha;
+        const links = astrolabeLinksRef?.current;
+
+        if (links && links.active && links.nodes.length > 0) {
+          ctx.save();
+
+          if (links.nodes.length >= 2) {
+            ctx.strokeStyle = "rgba(157, 184, 251, 0.28)";
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([2, 8]);
+            ctx.globalAlpha = 0.72 * linkVis;
+            ctx.beginPath();
+            for (let nIdx = 0; nIdx < links.nodes.length; nIdx++) {
+              const nd = links.nodes[nIdx];
+              if (nIdx === 0) ctx.moveTo(nd.x, nd.y);
+              else ctx.lineTo(nd.x, nd.y);
+            }
+            ctx.stroke();
+          }
+
+          ctx.lineCap = "round";
+          for (let nIdx = 0; nIdx < links.nodes.length; nIdx++) {
+            const nd = links.nodes[nIdx];
+            const midX = (astroCx + nd.x) * 0.5;
+            const midY = (astroCy + nd.y) * 0.5 - 16;
+
+            // Pass 1: Royal-Blue Glow Dash
+            ctx.strokeStyle = "#2F6BF2";
+            ctx.lineWidth = nd.isPrimary ? 5.0 : 3.6;
+            ctx.setLineDash([3, 9]);
+            ctx.lineDashOffset = -timeSec * 22;
+            ctx.globalAlpha = (nd.isPrimary ? 0.34 : 0.24) * linkVis;
+            ctx.beginPath();
+            ctx.moveTo(astroCx, astroCy);
+            ctx.quadraticCurveTo(midX, midY, nd.x, nd.y);
+            ctx.stroke();
+
+            // Pass 2: Bright Crisp Dotted Cord
+            ctx.strokeStyle = nd.isPrimary ? "#FFFFFF" : "#C7D8FC";
+            ctx.lineWidth = nd.isPrimary ? 2.2 : 1.7;
+            ctx.setLineDash([2.5, 9.5]);
+            ctx.lineDashOffset = -timeSec * 22;
+            ctx.globalAlpha = (nd.isPrimary ? 0.94 : 0.78) * linkVis;
+            ctx.beginPath();
+            ctx.moveTo(astroCx, astroCy);
+            ctx.quadraticCurveTo(midX, midY, nd.x, nd.y);
+            ctx.stroke();
+
+            // Pass 3: Subtle Orbital Socket Ring around Connected Card
+            ctx.save();
+            ctx.translate(nd.x, nd.y);
+            ctx.rotate(timeSec * 0.45 * (nIdx % 2 === 0 ? 1 : -1));
+            ctx.strokeStyle = nd.isPrimary ? "#7EA6F8" : "rgba(157, 184, 251, 0.75)";
+            ctx.lineWidth = nd.isPrimary ? 1.35 : 1.05;
+            ctx.setLineDash([4, 6]);
+            ctx.globalAlpha = (nd.isPrimary ? 0.45 : 0.28) * linkVis;
+            ctx.beginPath();
+            ctx.arc(0, 0, nd.isPrimary ? 41 : 38, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // Pass 4: 2 Staggered Traveling Signal Pulses (Core -> Active Card)
+            ctx.setLineDash([]);
+            for (const pulseOffset of [0, 0.5]) {
+              const tPulse = (timeSec * 0.55 + nIdx * 0.21 + pulseOffset) % 1;
+              const invT = 1 - tPulse;
+              const bx = invT * invT * astroCx + 2 * invT * tPulse * midX + tPulse * tPulse * nd.x;
+              const by = invT * invT * astroCy + 2 * invT * tPulse * midY + tPulse * tPulse * nd.y;
+
+              ctx.fillStyle = "#2F6BF2";
+              ctx.globalAlpha = 0.32 * linkVis;
+              ctx.beginPath();
+              ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = "#FFFFFF";
+              ctx.globalAlpha = 0.95 * linkVis;
+              ctx.beginPath();
+              ctx.arc(bx, by, nd.isPrimary ? 2.4 : 1.9, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // Live Hover Laser Tether & Rotating Reticle from Core -> Hovered Orbiting Satellite
+        const hover = astrolabeHoverRef?.current;
+        if (hover && hover.active && af > 0.35) {
+          const midX = (astroCx + hover.x) * 0.5;
+          const midY = (astroCy + hover.y) * 0.5 - 32;
+          const beamColor = hover.color || "#2F6BF2";
+
+          ctx.save();
+          ctx.strokeStyle = beamColor;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 6]);
+          ctx.lineDashOffset = -timeSec * 36;
+          ctx.globalAlpha = 0.78 * af * globalAlpha;
+          ctx.beginPath();
+          ctx.moveTo(astroCx, astroCy);
+          ctx.quadraticCurveTo(midX, midY, hover.x, hover.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const tPulse = (timeSec * 1.45) % 1;
+          const invT = 1 - tPulse;
+          const bx = invT * invT * astroCx + 2 * invT * tPulse * midX + tPulse * tPulse * hover.x;
+          const by = invT * invT * astroCy + 2 * invT * tPulse * midY + tPulse * tPulse * hover.y;
+          ctx.fillStyle = "#F4F5F8";
+          ctx.globalAlpha = 0.95 * af * globalAlpha;
+          ctx.beginPath();
+          ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.translate(hover.x, hover.y);
+          ctx.rotate(timeSec * 1.15);
+          ctx.strokeStyle = beamColor;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([12, 8]);
+          ctx.globalAlpha = 0.72 * af * globalAlpha;
+          ctx.beginPath();
+          ctx.arc(0, 0, 38, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
       ctx.globalAlpha = 1;
     };
 
@@ -1159,6 +1221,7 @@ export function HeroInkExplosionCanvas({
     astrolabeSpinRef,
     astrolabeHoverRef,
     astrolabePulseRef,
+    astrolabeLinksRef,
   ]);
 
   return (

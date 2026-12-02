@@ -12,6 +12,7 @@ import { STEVBEQ_PROFILE } from "@/data/stevbeq";
 import { usePortfolioLayer } from "@/components/providers/SmoothScrollProvider";
 import {
   HeroInkExplosionCanvas,
+  type AstrolabeActiveLinksState,
   type AstrolabeHoverState,
   type AstrolabePulseState,
   type IntroCinemaState,
@@ -117,6 +118,10 @@ export function HeroOpeningSection() {
     tick: 0,
     x: 0,
     y: 0,
+  });
+  const astrolabeLinksRef = useRef<AstrolabeActiveLinksState>({
+    active: false,
+    nodes: [],
   });
   const portraitAssemblyRef = useRef<number>(0);
   const portraitShiftRef = useRef<number>(0);
@@ -352,6 +357,7 @@ export function HeroOpeningSection() {
             if (!self.isActive) {
               setSwarmActive(false);
               astrolabeHoverRef.current.active = false;
+              astrolabeLinksRef.current.active = false;
             }
           },
           onUpdate: (self) => {
@@ -384,6 +390,7 @@ export function HeroOpeningSection() {
 
             if (t < 0.14 || t > 1.26) {
               astrolabeHoverRef.current.active = false;
+              astrolabeLinksRef.current.active = false;
             }
 
             const nextPillarProg = computePillarProgress(t);
@@ -797,6 +804,7 @@ export function HeroOpeningSection() {
         astrolabeSpinRef={astrolabeSpinRef}
         astrolabeHoverRef={astrolabeHoverRef}
         astrolabePulseRef={astrolabePulseRef}
+        astrolabeLinksRef={astrolabeLinksRef}
         className="z-10"
       />
 
@@ -899,7 +907,7 @@ export function HeroOpeningSection() {
 
       {/* ================= SCENE 2: SCROLL-LOCKED 4-PILLAR CAPABILITIES + 3D COSMIC ASTROLABE ================= */}
       <div className="scene2-chrome pointer-events-none absolute top-4 inset-x-0 z-20 mx-auto flex h-14 max-w-7xl items-center justify-between border-b border-white/10 px-6 font-mono text-[11px] tracking-widest text-white/50 uppercase opacity-0 sm:px-10">
-        <span>02 // CAPABILITIES</span>
+        <span>CAPABILITIES</span>
         <span className="text-[#9DB8FB]">
           {CAPABILITY_PILLARS[activePillar]?.index ?? "01"} / 04 ·{" "}
           {CAPABILITY_PILLARS[activePillar]?.eyebrow ?? "WEB PLATFORMS"}
@@ -912,6 +920,7 @@ export function HeroOpeningSection() {
         astrolabeSpinRef={astrolabeSpinRef}
         astrolabeHoverRef={astrolabeHoverRef}
         astrolabePulseRef={astrolabePulseRef}
+        astrolabeLinksRef={astrolabeLinksRef}
         onSelectPillar={handleSelectPillar}
       />
 
@@ -934,7 +943,7 @@ export function HeroOpeningSection() {
 
       {/* Clean Timeless Top Chrome */}
       <div className="scene3-chrome pointer-events-none absolute inset-x-0 top-4 z-30 mx-auto flex h-14 max-w-7xl items-center justify-between border-b border-white/10 px-6 font-mono text-[11px] tracking-widest text-white/55 uppercase opacity-0 sm:px-10">
-        <span>03 // PROFILE</span>
+        <span>PROFILE</span>
         <span className="hidden text-white/45 sm:inline">STEVEN ARNALDO SETIAWAN</span>
         <span>YOGYAKARTA, ID</span>
       </div>
@@ -1026,7 +1035,7 @@ export function HeroOpeningSection() {
 
       {/* ================= SCENE 4 (ONE-TAKE SEAMLESS PORTAL): SB MONOGRAM Z-DIVE -> COOL CLOUD #F4F5F8 ================= */}
       <div className="portal-entry-hud pointer-events-none absolute inset-x-0 top-4 z-30 mx-auto flex h-14 max-w-7xl items-center justify-between border-b border-white/10 px-6 font-mono text-[11px] tracking-widest text-white/45 uppercase opacity-0 sm:px-10">
-        <span>04 // ARCHIVE</span>
+        <span>ARCHIVE</span>
         <span className="text-[#9DB8FB]">2024 — 2026</span>
       </div>
 
@@ -1140,7 +1149,7 @@ export function HeroOpeningSection() {
 
         {/* Balanced Light Top Chrome (h-14) */}
         <div className="relative z-20 mx-auto flex h-14 w-full max-w-7xl shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/50 uppercase">
-          <span>04 // CURATED ARCHIVE</span>
+          <span>SELECTED ARCHIVE</span>
           <span className="text-[#2F6BF2]">2024 — 2026</span>
         </div>
 

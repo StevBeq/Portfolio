@@ -356,11 +356,11 @@ export const PORTRAIT_SCHEMATIC = {
 
   // 6 Crisp Mono Engineering Callouts (zero clutter, positioned outside safeEllipse)
   annotations: [
-    { id: "ann-1", text: "01 // schematic", x: 74, y: 50, align: "start" as const },
+    { id: "ann-1", text: "schematic", x: 74, y: 50, align: "start" as const },
     { id: "ann-2", text: "grid: 4px · duotone", x: 526, y: 50, align: "end" as const },
     { id: "ann-3", text: "crop: auto-bounds", x: 74, y: 636, align: "start" as const },
     { id: "ann-4", text: "resolve: ascii → photo", x: 526, y: 636, align: "end" as const },
     { id: "ann-5", text: "axis 50.0%", x: 324, y: 44, align: "start" as const },
-    { id: "ann-6", text: "gate // iris-c", x: 324, y: 644, align: "start" as const },
+    { id: "ann-6", text: "gate · iris", x: 324, y: 644, align: "start" as const },
   ],
 } as const;

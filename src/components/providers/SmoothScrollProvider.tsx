@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import { gsap, ScrollTrigger, registerGSAP } from "@/lib/gsap";
 
@@ -44,6 +45,7 @@ export const usePortfolioLayer = () => useContext(PortfolioLayerContext);
 
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
   registerGSAP();
+  const pathname = usePathname();
   const [activeLayer, setActiveLayer] = useState<"layer1" | "layer2">("layer1");
   const [isEnteringLayer2, setIsEnteringLayer2] = useState(false);
   const [portalOrigin, setPortalOrigin] = useState<PortalOrigin>({ xPercent: 50, yPercent: 50 });
@@ -51,6 +53,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   const lenisRef = useRef<Lenis | null>(null);
   const savedScrollYRef = useRef(0);
   const pendingRestoreYRef = useRef<number | null>(null);
+  const prevPathnameRef = useRef<string | null>(null);
 
   useEffect(() => {
     registerGSAP();
@@ -109,6 +112,73 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       lenisRef.current = null;
     };
   }, [activeLayer]);
+
+  useEffect(() => {
+    const prevPathname = prevPathnameRef.current;
+    const isRouteChange = prevPathname !== null && prevPathname !== pathname;
+    prevPathnameRef.current = pathname;
+
+    if (typeof window === "undefined") return;
+
+    if (pathname !== "/") {
+      if (activeLayer === "layer2") {
+        setIsEnteringLayer2(false);
+        setActiveLayer("layer1");
+      }
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      lenisRef.current?.scrollTo(0, { immediate: true });
+      lenisRef.current?.resize();
+      return;
+    }
+
+    if (activeLayer !== "layer1") return;
+
+    const currentHash = window.location.hash;
+    if (!isRouteChange && !currentHash) return;
+
+    let raf1 = 0;
+    let raf2 = 0;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    raf1 = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+      raf2 = requestAnimationFrame(() => {
+        if (currentHash === "#selected-projects") {
+          const st = ScrollTrigger.getById("selected-works-pin");
+          const sectionEl = document.getElementById("selected-projects");
+          const targetY = st
+            ? Math.round(st.start)
+            : sectionEl
+            ? Math.round(sectionEl.getBoundingClientRect().top + window.scrollY)
+            : 0;
+          window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
+          lenisRef.current?.scrollTo(targetY, { immediate: true });
+        } else if (currentHash) {
+          const targetEl = document.querySelector(currentHash) as HTMLElement | null;
+          if (targetEl) {
+            const targetY = Math.round(targetEl.getBoundingClientRect().top + window.scrollY);
+            window.scrollTo({ top: targetY, behavior: "instant" as ScrollBehavior });
+            lenisRef.current?.scrollTo(targetY, { immediate: true });
+          }
+        } else {
+          window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+          lenisRef.current?.scrollTo(0, { immediate: true });
+        }
+
+        lenisRef.current?.resize();
+        ScrollTrigger.update();
+        refreshTimer = setTimeout(() => {
+          ScrollTrigger.refresh();
+        }, 90);
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      if (refreshTimer) clearTimeout(refreshTimer);
+    };
+  }, [pathname, activeLayer]);
 
   /**
    * Starts Stage 1 (Royal-Blue Cartoon Curtain sweep) BEFORE mounting Layer 2 -> 0ms hitch!

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" fill="none">
   <rect width="1280" height="720" fill="#120E1E"/>
   <rect x="48" y="42" width="1184" height="636" rx="24" fill="#181328" stroke="#A855F7" stroke-opacity="0.3"/>
-  <text x="92" y="106" fill="#C084FC" font-family="monospace" font-size="14" font-weight="700">STEVBEQ R&amp;D // SCHEDULE FLOW KRS &amp; NEAR-POLYGRAPH</text>
+  <text x="92" y="106" fill="#C084FC" font-family="monospace" font-size="14" font-weight="700">STEVBEQ LAB · SCHEDULE FLOW KRS &amp; NEAR-POLYGRAPH</text>
   <text x="92" y="156" fill="#F8FAFC" font-family="sans-serif" font-size="40" font-weight="900">Academic &amp; Developer Tooling</text>
   <!-- Schedule Grid Mockup -->
   <rect x="92" y="198" width="520" height="432" rx="18" fill="#0E0B18" stroke="#FFFFFF" stroke-opacity="0.08"/>
@@ -18,7 +18,7 @@
   <text x="122" y="592" fill="#64748B" font-family="monospace" font-size="12">Interactive conflict-free KRS course visualizer</text>
   <!-- Code Terminal Mockup -->
   <rect x="644" y="198" width="544" height="432" rx="18" fill="#0E0B18" stroke="#FFFFFF" stroke-opacity="0.08"/>
-  <text x="676" y="238" fill="#38BDF8" font-family="monospace" font-size="14" font-weight="700">NEAR-POLYGRAPH // TYPESCRIPT</text>
+  <text x="676" y="238" fill="#38BDF8" font-family="monospace" font-size="14" font-weight="700">NEAR-POLYGRAPH · TYPESCRIPT</text>
   <text x="676" y="294" fill="#94A3B8" font-family="monospace" font-size="15">$ npm run verify-stream</text>
   <text x="676" y="332" fill="#34D399" font-family="monospace" font-size="15">✓ TypeScript strict schema validated</text>
   <text x="676" y="368" fill="#C084FC" font-family="monospace" font-size="15">✓ Vue + Vite + Supabase modules synced</text>

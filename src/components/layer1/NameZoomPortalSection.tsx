@@ -178,7 +178,7 @@ export function NameZoomPortalSection() {
     >
       {/* Top Balanced Chrome (h-14 matching Navy Bridge Moment 4) */}
       <div className="portal-entry-hud pointer-events-none absolute inset-x-0 top-4 z-10 mx-auto flex h-14 max-w-7xl items-center justify-between border-b border-white/10 px-6 font-mono text-[11px] tracking-widest text-white/45 uppercase sm:px-10">
-        <span>04 // MONOGRAM PORTAL</span>
+        <span>MONOGRAM PORTAL</span>
         <span className="text-[#9DB8FB]">OPENING DAYLIGHT</span>
       </div>
 
@@ -324,7 +324,7 @@ export function NameZoomPortalSection() {
 
         {/* Balanced Light Top Chrome (h-14) */}
         <div className="relative z-20 mx-auto flex h-14 w-full max-w-7xl shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/50 uppercase">
-          <span>04 // CURATED ARCHIVE</span>
+          <span>SELECTED ARCHIVE</span>
           <span className="text-[#2F6BF2]">2024 — 2026</span>
         </div>
 

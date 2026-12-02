@@ -65,9 +65,9 @@ export function PreLayer2PortalSection() {
       tugPowerRef.current = p;
 
       const isSmallScreen = typeof window !== "undefined" && window.innerWidth < 640;
-      const maxTravelPx = isSmallScreen ? 64 : 155;
+      const maxTravelPx = isSmallScreen ? 68 : 168;
       const handleOffsetX = p * maxTravelPx;
-      const svgAttachX = 562 + p * (isSmallScreen ? 145 : 172);
+      const svgAttachX = 562 + p * (isSmallScreen ? 148 : 184);
       const svgAttachY = 128;
 
       // Progressive holding vibration (peaks crisply during the 0.25s silent tension-freeze beat!)
@@ -210,20 +210,20 @@ export function PreLayer2PortalSection() {
           !isFreezeBeat &&
           !isDraggingRef.current &&
           clamped > 0.03 &&
-          nowMs - lastPumpTimeRef.current > 220;
+          nowMs - lastPumpTimeRef.current > 165;
 
         if (snapped) {
           statusHintRef.current.textContent = "HERE WE GO! ✦";
         } else if (isFreezeBeat) {
-          statusHintRef.current.textContent = "MAX TENSION — SNAPPING...";
+          statusHintRef.current.textContent = "MAX TENSION — BREAKING THROUGH...";
         } else if (isRetracting) {
-          statusHintRef.current.textContent = "WHOA — SLIPPING BACK! KEEP PULLING";
-        } else if (pct >= 72) {
-          statusHintRef.current.textContent = "ALMOST THERE — KEEP GOING!";
-        } else if (pct >= 20) {
-          statusHintRef.current.textContent = "HOLDING TENSION — KEEP SCROLLING OR DRAGGING";
+          statusHintRef.current.textContent = "SNAPBACK! PULL HARDER TO BREAK THROUGH";
+        } else if (pct >= 85) {
+          statusHintRef.current.textContent = "ALMOST SNAPPING — DON'T LET GO!";
+        } else if (pct >= 30) {
+          statusHintRef.current.textContent = "HEAVY RESISTANCE — KEEP PULLING HARD";
         } else {
-          statusHintRef.current.textContent = "DRAG THE PILL · KEEP SCROLLING · OR CLICK";
+          statusHintRef.current.textContent = "HARD PULL — DRAG FAR RIGHT OR KEEP SCROLLING";
         }
       }
     },
@@ -305,9 +305,9 @@ export function PreLayer2PortalSection() {
         return;
       }
 
-      if (!isDraggingRef.current && now - lastPumpTimeRef.current > 210) {
+      if (!isDraggingRef.current && now - lastPumpTimeRef.current > 155) {
         const current = tugPowerRef.current;
-        const retractSpeed = 0.2 + current * 0.25;
+        const retractSpeed = 0.34 + current * 0.56;
         const nextVal = Math.max(0, current - retractSpeed * dt);
         renderRig(nextVal, false, now, false);
 
@@ -326,18 +326,20 @@ export function PreLayer2PortalSection() {
     physicsRafRef.current = requestAnimationFrame(step);
   }, [renderRig]);
 
-  // Pump capsule charge bar on downward wheel ticks once sheet is open; stopping lets it drain & retract!
+  // Pump capsule charge bar on downward wheel ticks once sheet is open; heavy elastic resistance forces real effort!
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
       if (activeLayer !== "layer1" || !isSheetOpenRef.current || isLaunchingRef.current) return;
       if (e.deltaY > 1) {
         lastPumpTimeRef.current = performance.now();
-        const impulse = Math.min(0.13, Math.max(0.015, (e.deltaY / 100) * 0.088));
+        const resistance = Math.max(0.28, 1 - tugPowerRef.current * 0.68);
+        const baseDelta = Math.min(0.055, Math.max(0.008, (e.deltaY / 100) * 0.038));
+        const impulse = baseDelta * resistance;
         const nextVal = Math.min(1, tugPowerRef.current + impulse);
         renderRig(nextVal, false, lastPumpTimeRef.current, false);
         ensurePhysicsLoop();
 
-        if (nextVal >= 0.96) {
+        if (nextVal >= 0.995) {
           triggerCartoonPortal();
         }
       }
@@ -384,10 +386,11 @@ export function PreLayer2PortalSection() {
   const handlePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!isDraggingRef.current || isLaunchingRef.current) return;
     const dx = e.clientX - dragStartXRef.current;
-    const nextPull = Math.max(0, Math.min(1, dragBasePullRef.current + dx / 160));
+    const dragSpanPx = typeof window !== "undefined" && window.innerWidth < 640 ? 220 : 360;
+    const nextPull = Math.max(0, Math.min(1, dragBasePullRef.current + dx / dragSpanPx));
     lastPumpTimeRef.current = performance.now();
     renderRig(nextPull, false, lastPumpTimeRef.current, false);
-    if (nextPull >= 0.88) {
+    if (nextPull >= 0.985) {
       isDraggingRef.current = false;
       triggerCartoonPortal();
     }
@@ -399,7 +402,11 @@ export function PreLayer2PortalSection() {
     const dx = Math.abs(e.clientX - dragStartXRef.current);
 
     if (dx < 8) {
-      triggerCartoonPortal();
+      const now = performance.now();
+      const nudge = Math.min(0.18, tugPowerRef.current + 0.12);
+      lastPumpTimeRef.current = now - 80;
+      renderRig(nudge, false, now, false);
+      ensurePhysicsLoop();
       return;
     }
 
@@ -446,7 +453,7 @@ export function PreLayer2PortalSection() {
           id: "footer-pull-portal",
           trigger: portalStageRef.current,
           start: "top top",
-          end: "+=235%",
+          end: "+=420%",
           pin: true,
           scrub: lowEnd ? 0.5 : 0.75,
           anticipatePin: 1,
@@ -455,7 +462,7 @@ export function PreLayer2PortalSection() {
             sheetRef.current?.classList.toggle("is-animating", self.isActive);
           },
           onUpdate: (self) => {
-            isSheetOpenRef.current = self.progress >= 0.4;
+            isSheetOpenRef.current = self.progress >= 0.27;
             if (!isSheetOpenRef.current && tugPowerRef.current > 0 && !isDraggingRef.current) {
               ensurePhysicsLoop();
             }
@@ -463,11 +470,11 @@ export function PreLayer2PortalSection() {
         },
       });
 
-      tl.to(".footer-arc-svg", { rotate: -5, scale: 1.04, duration: 0.34, ease: "none" }, 0)
+      tl.to(".footer-arc-svg", { rotate: -4, scale: 1.04, duration: 0.24, ease: "none" }, 0)
         .to(
           ".footer-intro-copy",
-          { y: -44, opacity: 0, scale: 0.96, duration: 0.34, ease: "liquidFlow" },
-          0.08
+          { y: -40, opacity: 0, scale: 0.96, duration: 0.22, ease: "liquidFlow" },
+          0.02
         )
         .to(
           sheetRef.current,
@@ -476,104 +483,109 @@ export function PreLayer2PortalSection() {
             yPercent: 0,
             borderTopLeftRadius: "0px",
             borderTopRightRadius: "0px",
-            duration: 0.38,
+            duration: 0.24,
             ease: "awwwardsExpo",
           },
           0.02
         )
         .to(
           ".sheet-teaser-bar",
-          { opacity: 0, yPercent: -100, duration: 0.16, ease: "liquidFlow" },
-          0.2
+          { opacity: 0, yPercent: -100, duration: 0.06, ease: "liquidFlow" },
+          0.02
         )
         .fromTo(
           ".pull-stage-header",
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.05, duration: 0.2, ease: "liquidRise" },
-          0.22
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, stagger: 0.015, duration: 0.1, ease: "liquidRise" },
+          0.02
         )
         .fromTo(
           ".rig-enter-left",
-          { x: -115, opacity: 0 },
-          { x: 0, opacity: 1, duration: 0.22, ease: "liquidSettle" },
-          0.24
+          { x: -85, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.11, ease: "liquidSettle" },
+          0.04
         )
         .fromTo(
           ".rig-enter-right",
-          { x: 105, scale: 0.82, opacity: 0 },
-          { x: 0, scale: 1, opacity: 1, duration: 0.22, ease: "liquidSettle" },
-          0.26
+          { x: 75, scale: 0.88, opacity: 0 },
+          { x: 0, scale: 1, opacity: 1, duration: 0.11, ease: "liquidSettle" },
+          0.04
         )
-        .to({}, { duration: 0.56 }, 0.44);
+        .fromTo(
+          ".rig-enter-guide",
+          { x: -16, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.08, ease: "liquidRise" },
+          0.07
+        )
+        .fromTo(
+          ".rig-enter-hint",
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.08, ease: "liquidRise" },
+          0.08
+        )
+        .to({}, { duration: 0.72 }, 0.28);
     },
     { scope: sectionRef }
   );
 
   return (
-    /* MONOTONIC DAWN SEAMLESS WASH: #F4F5F8 Cool Cloud (from Projects) -> #C7D8FC -> #2F6BF2 Royal Bridge Blue (ZERO dark regression!) */
+    /* MONOTONIC DAWN SEAMLESS WASH: unhurried monotonic #F4F5F8 -> #2F6BF2 dissolve with ZERO dark-blue trough */
     <section
       id="pre-layer2"
       ref={sectionRef}
-      className="relative w-full overflow-hidden text-white select-none"
-      style={{
-        background:
-          "linear-gradient(180deg, #F4F5F8 0%, #D9E5FD 9%, #7EA6F8 20%, #2F6BF2 34%, #245CE0 58%, #1B4AC4 82%, #1740AF 100%)",
-      }}
+      className="relative w-full overflow-hidden bg-[#2F6BF2] text-white select-none"
     >
-      {/* Subtle Single-Blue Atmospheric Depth Clouds (Royal Bridge Blue Tints Only) */}
+      {/* Gradual Seamless Gradient Bridge + Pure Minimalist Dot-Matrix "STEVBEQ" Stage */}
       <div
-        aria-hidden
-        className="pointer-events-none absolute top-[26%] left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-[#C7D8FC]/20 blur-[125px]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-[40%] left-[18%] h-[340px] w-[420px] rounded-full bg-[#9DB8FB]/18 blur-[110px]"
-      />
+        className="relative w-full"
+        style={{
+          background:
+            "linear-gradient(180deg, #F4F5F8 0%, #EEF3FD 12%, #DCE8FE 24%, #BAD2FC 36%, #88B0FA 48%, #5789F6 60%, #3872F3 72%, #2F6BF2 84%, #2F6BF2 100%)",
+        }}
+      >
+        {/* Slow Atmospheric Dissolve Spacer From Section 05 Cool Cloud */}
+        <div className="h-[58vh] min-h-[360px] w-full" aria-hidden />
 
-      {/* Junction E Atmospheric Blue Wash Bridge from Cool Cloud Selected Projects */}
-      <div className="relative z-10 flex h-[28vh] min-h-[160px] w-full flex-col items-center justify-end pb-4">
-        <div className="h-24 w-[1.5px] bg-gradient-to-b from-[#2F6BF2]/30 via-[#2F6BF2] to-white/60" />
-      </div>
-
-      {/* ================= PART A: CALM MINIMALIST DOT-MATRIX DRIFT "STEVBEQ" (NO SUBLINE) ================= */}
-      <div className="vortex-stage relative flex min-h-screen w-full flex-col justify-between px-6 py-4 sm:px-10">
-        {/* Balanced Top Chrome (h-14) */}
-        <div className="relative z-10 mx-auto flex h-14 w-full max-w-7xl shrink-0 items-center justify-between border-b border-white/15 font-mono text-[11px] tracking-widest text-white/70 uppercase">
-          <span>06 // THE BLUE THREAD</span>
-          <span className="text-[#C7D8FC]">STEVBEQ · YOGYAKARTA</span>
-        </div>
-
-        <div className="vortex-stage-reveal relative z-10 mx-auto my-auto flex w-full max-w-6xl flex-col items-center">
-          <DotMatrixNameCanvas
-            text="STEVBEQ"
-            className="h-[290px] sm:h-[370px] lg:h-[430px]"
-          />
-        </div>
-
-        {/* Balanced Bottom Chrome (h-14) */}
-        <div className="relative z-10 mx-auto flex h-14 w-full max-w-7xl shrink-0 items-center justify-between border-t border-white/15 font-mono text-[11px] tracking-widest text-white/65 uppercase">
-          <span>FULLSTACK WEB &amp; MOBILE</span>
-          <span>KEEP SCROLLING ↓</span>
+        {/* ================= PART A: PURE MINIMALIST DOT-MATRIX "STEVBEQ" ================= */}
+        <div className="vortex-stage relative flex min-h-screen w-full items-center justify-center px-6 pt-16 sm:px-10">
+          <div className="vortex-stage-reveal relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center">
+            <DotMatrixNameCanvas
+              text="STEVBEQ"
+              className="h-[290px] sm:h-[370px] lg:h-[430px]"
+            />
+          </div>
         </div>
       </div>
 
-      {/* ================= PART B: "ONE LAST THING." -> LOCKED CARTOON GLOVE PULL ARENA ================= */}
+      {/* ================= PART B: "ONE LAST thing." -> LOCKED CARTOON GLOVE PULL ARENA ================= */}
       <div
         ref={portalStageRef}
-        className="relative h-screen min-h-[640px] w-full overflow-hidden bg-transparent text-[#F4F5F8]"
+        className="relative h-screen min-h-[640px] w-full overflow-hidden bg-[#2F6BF2] text-[#F4F5F8]"
       >
-        {/* BEAT 1: Minimalist Royal Blue "ONE LAST THING." (ZERO Vermilion!) */}
+        {/* BEAT 1: Editorial Lockup Pairing Wide Geometric Unbounded + Instrument Serif Italic */}
         <div className="footer-intro-copy relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col items-center justify-center px-6 pb-24 text-center">
-          <p className="font-mono text-[11px] font-semibold tracking-[0.28em] text-[#C7D8FC] uppercase">
-            STEVEN ARNALDO · PORTFOLIO
-          </p>
+          <div className="flex items-center gap-3">
+            <span className="h-px w-8 bg-white/35" />
+            <p className="font-mono text-[10.5px] font-semibold tracking-[0.38em] text-[#DCE8FF]/90 uppercase">
+              STEVEN ARNALDO · PORTFOLIO
+            </p>
+            <span className="h-px w-8 bg-white/35" />
+          </div>
 
-          <h2 className="font-display mt-4 text-5xl font-extrabold tracking-tight text-white uppercase drop-shadow-[0_12px_32px_rgba(16,19,26,0.22)] sm:text-6xl lg:text-7xl">
-            ONE LAST THING<span className="text-[#C7D8FC]">.</span>
+          <h2 className="mt-5 flex flex-col items-center leading-[0.88]">
+            <span className="font-unbounded text-4xl font-black tracking-[-0.04em] text-white uppercase drop-shadow-[0_12px_32px_rgba(16,19,26,0.22)] sm:text-5xl lg:text-[4.4rem]">
+              ONE LAST
+            </span>
+            <span className="font-serif-italic -mt-1 text-6xl font-normal tracking-[-0.01em] text-[#DCE8FF] sm:text-7xl lg:text-[5.75rem]">
+              thing.
+            </span>
           </h2>
 
-          <p className="mt-4 max-w-md text-sm font-medium leading-relaxed text-[#E8F0FE] sm:text-base">
-            Want the complete picture? Keep pulling.
+          <p className="mt-5 max-w-md text-sm font-normal tracking-[0.02em] text-white/80 sm:text-[15px]">
+            Want the complete picture?{" "}
+            <span className="font-serif-italic text-lg text-white sm:text-xl">
+              Keep pulling.
+            </span>
           </p>
 
           <svg
@@ -586,8 +598,8 @@ export function PreLayer2PortalSection() {
             </defs>
             <text
               fill="#FFFFFF"
-              fillOpacity="0.92"
-              className="font-unbounded text-[18px] font-extrabold tracking-[0.22em] uppercase sm:text-[20px]"
+              fillOpacity="0.78"
+              className="font-unbounded text-[13px] font-bold tracking-[0.34em] uppercase sm:text-[14px]"
             >
               <textPath href="#stevbeq-footer-arc" startOffset="50%" textAnchor="middle">
                 ✦ STEVEN ARNALDO · STEVBEQ ✦
@@ -605,7 +617,7 @@ export function PreLayer2PortalSection() {
           <div className="sheet-teaser-bar pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center justify-center gap-2 bg-[#F4F5F8] pt-4 pb-3">
             <span className="h-1.5 w-14 rounded-full bg-[#2F6BF2]/30" />
             <span className="font-mono text-[10px] font-bold tracking-[0.26em] text-[#10131A]/45 uppercase">
-              07 // SCROLL TO CONTINUE ↓
+              SCROLL TO CONTINUE ↓
             </span>
           </div>
 
@@ -623,7 +635,7 @@ export function PreLayer2PortalSection() {
 
             {/* Balanced Top Chrome (h-14) */}
             <div className="pull-stage-header relative z-20 mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/50 uppercase">
-              <span>07 // LAYER 2 GATEWAY</span>
+              <span>LAYER 2 WORKSPACE</span>
               <span className="text-[#2F6BF2]">@{STEVBEQ_PROFILE.handle} · FULLSTACK</span>
             </div>
 
@@ -673,24 +685,26 @@ export function PreLayer2PortalSection() {
                   preserveAspectRatio="xMidYMid meet"
                 >
                   {/* Pull Guide Track & Star Yellow Comic Goal */}
-                  <line
-                    x1="555"
-                    y1="128"
-                    x2="778"
-                    y2="128"
-                    stroke="#10131A"
-                    strokeOpacity="0.16"
-                    strokeWidth="3"
-                    strokeDasharray="8 8"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M 784 114 L 788 124 L 798 128 L 788 132 L 784 142 L 780 132 L 770 128 L 780 124 Z"
-                    fill="#FFD23F"
-                    stroke="#10131A"
-                    strokeWidth="2.8"
-                    strokeLinejoin="round"
-                  />
+                  <g className="rig-enter-guide">
+                    <line
+                      x1="555"
+                      y1="128"
+                      x2="778"
+                      y2="128"
+                      stroke="#10131A"
+                      strokeOpacity="0.16"
+                      strokeWidth="3"
+                      strokeDasharray="8 8"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M 784 114 L 788 124 L 798 128 L 788 132 L 784 142 L 780 132 L 770 128 L 780 124 Z"
+                      fill="#FFD23F"
+                      stroke="#10131A"
+                      strokeWidth="2.8"
+                      strokeLinejoin="round"
+                    />
+                  </g>
 
                   {/* 4 Chunky Cartoon Elastic Rubber-Band Cords (Including the Royal Blue Thread!) */}
                   <g className="rig-enter-left">
@@ -840,13 +854,13 @@ export function PreLayer2PortalSection() {
               </div>
 
               {/* Clean Centered Dynamic Comic Hint Pill right below the pull rig */}
-              <div className="pull-stage-header mt-2 inline-flex items-center gap-2 rounded-full border-2 border-[#10131A]/12 bg-white/95 px-4 py-1.5 shadow-xs backdrop-blur-sm">
+              <div className="rig-enter-hint mt-2 inline-flex items-center gap-2 rounded-full border-2 border-[#10131A]/12 bg-white/95 px-4 py-1.5 shadow-xs backdrop-blur-sm">
                 <span className="h-2 w-2 rounded-full bg-[#2F6BF2]" />
                 <span
                   ref={statusHintRef}
                   className="font-mono text-[10px] font-extrabold tracking-[0.16em] text-[#10131A]/65 uppercase"
                 >
-                  DRAG THE PILL · KEEP SCROLLING · OR CLICK
+                  HARD PULL — DRAG FAR RIGHT OR KEEP SCROLLING
                 </span>
               </div>
             </div>

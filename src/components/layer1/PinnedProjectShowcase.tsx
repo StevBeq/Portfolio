@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { ArrowUpRight, ExternalLink, Monitor, Smartphone } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, ExternalLink, Monitor, Smartphone } from "lucide-react";
 import { GithubIcon } from "@/components/ui/GithubIcon";
 import { usePortfolioLayer } from "@/components/providers/SmoothScrollProvider";
 import { gsap, ScrollTrigger, isLowEndDevice, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { STEVBEQ_PROJECTS, type ProjectItem } from "@/data/stevbeq";
 
-// 3x5 dot-matrix pixel bitmaps for the single micro Vermilion LED counter ("01", "02", "03", "04")
+// 3x5 dot-matrix pixel bitmaps for the single micro Royal Bridge Blue LED counter ("01", "02", "03", "04")
 const DIGIT_MAP: Record<string, number[]> = {
   "0": [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1],
   "1": [0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1],
@@ -25,8 +26,8 @@ function DotMatrixDigit({ char }: { char: string }) {
           key={i}
           className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 xl:h-2 xl:w-2 ${
             active
-              ? "bg-[#E0462E] shadow-[0_0_8px_rgba(224,70,46,0.55)]"
-              : "bg-[#10131A]/10"
+              ? "bg-[#2F6BF2] shadow-[0_0_8px_rgba(47,107,242,0.52)]"
+              : "bg-[#2F6BF2]/12"
           }`}
         />
       ))}
@@ -79,70 +80,86 @@ function ProjectVisualStage({
             ) : (
               <Monitor className="h-3 w-3" />
             )}
-            {project.index} // {isMobileApp ? "MOBILE APP" : "WEB PLATFORM"}
+            {isMobileApp ? "MOBILE APP" : "WEB PLATFORM"}
           </span>
           <span className="hidden font-mono text-xs text-[#10131A]/55 sm:inline">
             {project.subtitle}
           </span>
         </div>
 
-        <span className="rounded-full border border-[#10131A]/[0.08] bg-[#F4F5F8] px-3 py-1 font-mono text-[10px] tracking-widest text-[#10131A]/60 uppercase">
-          {isMobileApp ? "DUAL MOBILE VIEW" : "16:9 WEB FRAME"}
-        </span>
+        <Link
+          href={`/projects/${project.id}`}
+          className="inline-flex items-center gap-1 rounded-full border border-[#10131A]/[0.12] bg-[#F4F5F8] px-3 py-1 font-mono text-[10px] font-bold tracking-widest text-[#10131A]/75 uppercase transition hover:border-[#2F6BF2] hover:text-[#2F6BF2]"
+        >
+          <span>Case Study</span>
+          <ArrowRight className="h-3 w-3" />
+        </Link>
       </div>
 
-      {/* Centerpiece Artwork Stage: Crisp Full-Color Screenshots in Clean Studio Frames (Drift fg -8%) */}
+      {/* Centerpiece Artwork Stage: Clickable Link to Case Study Page */}
       <div className="slide-artwork relative z-10 my-3 flex min-h-0 flex-1 items-center justify-center sm:my-4">
-        {isMobileApp ? (
-          /* DUAL SIDE-BY-SIDE SMARTPHONE MOCKUPS */
-          <div className="flex h-full max-h-[340px] w-full items-center justify-center gap-4 sm:max-h-[400px] sm:gap-7 xl:max-h-[450px]">
-            {/* Primary Phone Screen */}
-            <div className="relative aspect-[39/80] h-[92%] -translate-y-1.5 overflow-hidden rounded-[26px] border-[4px] border-[#10131A] bg-white p-1 shadow-[0_24px_56px_rgba(47,107,242,0.22)] ring-1 ring-[#10131A]/10 sm:rounded-[34px] sm:border-[5px]">
-              <img
-                src={project.previewImages[0]}
-                alt={`${project.title} mobile home preview`}
-                className="h-full w-full rounded-[20px] object-cover object-top sm:rounded-[27px]"
-              />
-            </div>
-
-            {/* Secondary Phone Screen */}
-            <div className="relative aspect-[39/80] h-[92%] translate-y-2 overflow-hidden rounded-[26px] border-[4px] border-[#10131A] bg-white p-1 shadow-[0_24px_56px_rgba(47,107,242,0.22)] ring-1 ring-[#10131A]/10 sm:rounded-[34px] sm:border-[5px]">
-              <img
-                src={project.previewImages[1] ?? project.previewImages[0]}
-                alt={`${project.title} mobile secondary preview`}
-                className="h-full w-full rounded-[20px] object-cover object-top sm:rounded-[27px]"
-              />
-            </div>
-          </div>
-        ) : (
-          /* LANDSCAPE 16:9 CRISP WHITE STUDIO BROWSER FRAME */
-          <div className="flex max-h-full w-full max-w-[min(780px,calc((100vh-300px)*16/9))] flex-col overflow-hidden rounded-[20px] border border-[#10131A]/10 bg-white shadow-[0_24px_60px_rgba(47,107,242,0.18)]">
-            {/* Minimalist Light Studio Window Chrome */}
-            <div className="flex h-8 shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] bg-[#F4F5F8] px-3.5">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#10131A]/20" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#10131A]/20" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#2F6BF2]/60" />
+        <Link
+          href={`/projects/${project.id}`}
+          aria-label={`Open ${project.title} case study`}
+          className="group relative flex h-full w-full items-center justify-center focus:outline-none"
+        >
+          {isMobileApp ? (
+            /* DUAL SIDE-BY-SIDE SMARTPHONE MOCKUPS */
+            <div className="flex h-full max-h-[340px] w-full items-center justify-center gap-4 transition-transform duration-300 group-hover:scale-[1.015] sm:max-h-[400px] sm:gap-7 xl:max-h-[450px]">
+              {/* Primary Phone Screen */}
+              <div className="relative aspect-[39/80] h-[92%] -translate-y-1.5 overflow-hidden rounded-[26px] border-[4px] border-[#10131A] bg-white p-1 shadow-[0_24px_56px_rgba(47,107,242,0.22)] ring-1 ring-[#10131A]/10 transition group-hover:ring-[#2F6BF2]/50 sm:rounded-[34px] sm:border-[5px]">
+                <img
+                  src={project.previewImages[0]}
+                  alt={`${project.title} mobile home preview`}
+                  className="h-full w-full rounded-[20px] object-cover object-top sm:rounded-[27px]"
+                />
               </div>
-              <span className="rounded-md bg-white px-3 py-0.5 font-mono text-[10px] tracking-wider text-[#10131A]/55 shadow-2xs">
-                stevbeq.dev/builds/{project.id}
-              </span>
-              <span className="font-mono text-[10px] text-[#10131A]/40">{project.year}</span>
-            </div>
 
-            {/* 16:9 Screenshot Slot */}
-            <div className="relative aspect-video w-full overflow-hidden bg-[#0B0D12]">
-              <img
-                src={project.previewImages[0]}
-                alt={`${project.title} desktop web preview`}
-                className="h-full w-full object-cover object-top"
-              />
+              {/* Secondary Phone Screen */}
+              <div className="relative aspect-[39/80] h-[92%] translate-y-2 overflow-hidden rounded-[26px] border-[4px] border-[#10131A] bg-white p-1 shadow-[0_24px_56px_rgba(47,107,242,0.22)] ring-1 ring-[#10131A]/10 transition group-hover:ring-[#2F6BF2]/50 sm:rounded-[34px] sm:border-[5px]">
+                <img
+                  src={project.previewImages[1] ?? project.previewImages[0]}
+                  alt={`${project.title} mobile secondary preview`}
+                  className="h-full w-full rounded-[20px] object-cover object-top sm:rounded-[27px]"
+                />
+              </div>
             </div>
-          </div>
-        )}
+          ) : (
+            /* LANDSCAPE 16:9 CRISP WHITE STUDIO BROWSER FRAME */
+            <div className="flex max-h-full w-full max-w-[min(780px,calc((100vh-300px)*16/9))] flex-col overflow-hidden rounded-[20px] border border-[#10131A]/10 bg-white shadow-[0_24px_60px_rgba(47,107,242,0.18)] transition duration-300 group-hover:scale-[1.015] group-hover:border-[#2F6BF2]/45">
+              {/* Minimalist Light Studio Window Chrome */}
+              <div className="flex h-8 shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] bg-[#F4F5F8] px-3.5">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#10131A]/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#10131A]/20" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#2F6BF2]/60" />
+                </div>
+                <span className="rounded-md bg-white px-3 py-0.5 font-mono text-[10px] tracking-wider text-[#10131A]/55 shadow-2xs">
+                  stevbeq.dev/builds/{project.id}
+                </span>
+                <span className="font-mono text-[10px] text-[#10131A]/40">{project.year}</span>
+              </div>
+
+              {/* 16:9 Screenshot Slot */}
+              <div className="relative aspect-video w-full overflow-hidden bg-[#0B0D12]">
+                <img
+                  src={project.previewImages[0]}
+                  alt={`${project.title} desktop web preview`}
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Subtle Hover Action Hint */}
+          <span className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 rounded-full bg-[#10131A]/90 px-3 py-1.5 font-mono text-[10px] font-bold tracking-wider text-white uppercase opacity-0 shadow-md transition-opacity duration-200 group-hover:opacity-100">
+            <span>Open Case Study</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+        </Link>
       </div>
 
-      {/* Bottom Highlights & Quick Action Strip */}
+      {/* Bottom Highlights & Single External Links */}
       <div className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#10131A]/[0.08] pt-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
           {project.highlights.slice(0, 2).map((item) => (
@@ -156,7 +173,7 @@ function ProjectVisualStage({
           ))}
         </div>
 
-        <div className="flex items-center gap-3 font-mono text-[11px]">
+        <div className="flex items-center gap-3.5 font-mono text-[11px]">
           {project.liveUrl && (
             <a
               href={project.liveUrl}
@@ -164,7 +181,7 @@ function ProjectVisualStage({
               rel="noreferrer"
               className="inline-flex items-center gap-1 font-bold text-[#2F6BF2] transition hover:text-[#10131A]"
             >
-              Visit App <ExternalLink className="h-3.5 w-3.5" />
+              Live Site <ExternalLink className="h-3.5 w-3.5" />
             </a>
           )}
           {project.githubUrl && (
@@ -172,9 +189,10 @@ function ProjectVisualStage({
               href={project.githubUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-[#10131A]/65 transition hover:text-[#10131A]"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#10131A]/75 transition hover:text-[#10131A]"
             >
-              Source <ArrowUpRight className="h-3.5 w-3.5" />
+              <GithubIcon className="h-3.5 w-3.5" />
+              GitHub
             </a>
           )}
         </div>
@@ -338,10 +356,7 @@ export function PinnedProjectShowcase() {
     >
       {/* Top Balanced Chrome (h-14 matching all 7 Layer 1 Moments!) */}
       <header className="relative z-20 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/50 uppercase">
-        <span>05 // SELECTED WORK · 2024 — 2026</span>
-        <span className="hidden text-[#2F6BF2] sm:inline">
-          0{activeIndex + 1} / 0{STEVBEQ_PROJECTS.length} — {activeProject.title.toUpperCase()}
-        </span>
+        <span>SELECTED WORK · 2024 — 2026</span>
         <span>SCROLL OR SELECT ↓</span>
       </header>
 
@@ -475,7 +490,7 @@ export function PinnedProjectShowcase() {
             </div>
           </div>
 
-          {/* Bottom-Left Single Micro Vermilion LED Counter ("01 /04") & Royal Action Links */}
+          {/* Bottom-Left Single Micro Vermilion LED Counter ("01 /04") & Case Study Link */}
           <div className="flex shrink-0 items-end justify-between border-t border-[#10131A]/[0.08] pt-3.5 xl:pt-4">
             <div className="flex items-end gap-3">
               <div className="flex items-center gap-2">
@@ -488,29 +503,13 @@ export function PinnedProjectShowcase() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              {activeProject.githubUrl && (
-                <a
-                  href={activeProject.githubUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#10131A]/15 bg-white px-3 py-1.5 font-mono text-[11px] font-bold text-[#10131A] transition hover:border-[#2F6BF2] hover:text-[#2F6BF2]"
-                >
-                  <GithubIcon className="h-3.5 w-3.5" />
-                  REPO
-                </a>
-              )}
-              {activeProject.liveUrl && (
-                <a
-                  href={activeProject.liveUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#2F6BF2] px-3.5 py-1.5 font-mono text-[11px] font-bold text-white shadow-[0_8px_20px_rgba(47,107,242,0.3)] transition hover:bg-[#10131A]"
-                >
-                  LIVE <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              )}
-            </div>
+            <Link
+              href={`/projects/${activeProject.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2F6BF2] px-4 py-2 font-mono text-[11px] font-bold text-white shadow-[0_8px_20px_rgba(47,107,242,0.3)] transition hover:bg-[#10131A]"
+            >
+              <span>View Case Study</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
 

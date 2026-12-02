@@ -5,7 +5,12 @@ export interface ProjectItem {
   subtitle: string;
   category: string;
   year: string;
+  role: string;
   description: string;
+  overview: string;
+  challenge: string;
+  architecture: string[];
+  outcome: string;
   highlights: string[];
   stack: string[];
   githubUrl?: string;
@@ -66,8 +71,20 @@ export const STEVBEQ_PROJECTS: ProjectItem[] = [
     subtitle: "Adversarial MPC Dead-Man's Switch",
     category: "Web App · Next.js · NEAR MPC",
     year: "2026",
+    role: "Fullstack & Protocol Engineer",
     description:
       "Oracle-free adversarial dead-man's switch on NEAR Testnet with keyless deployment (keys: []) and deterministic Sepolia ETH releases via NEAR Chain Signatures (MPC), replacing trusted guardians with symmetrical grief-resistant bonds.",
+    overview:
+      "Proof-Of-Grudge is an oracle-free dead-man's switch deployed on NEAR Testnet using keyless accounts and NEAR Chain Signatures (MPC) to authorize deterministic Sepolia ETH releases once countdown liveness expires.",
+    challenge:
+      "Conventional on-chain dead-man's switches rely on trusted third-party guardians or centralized cron relayers, reintroducing custody bottlenecks, collusion risk, and ambiguous dispute resolution.",
+    architecture: [
+      "Deployed smart contract logic under keyless configuration (keys: []) so administrative override keys cannot alter countdown or payout rules after initialization.",
+      "Integrated NEAR Chain Signatures (MPC) to construct and sign deterministic Ethereum Sepolia settlement payloads directly from verified contract state transitions.",
+      "Engineered symmetrical grief-resistant bond mechanics and live challenge-window telemetry inside a Next.js App Router and TypeScript operator interface.",
+    ],
+    outcome:
+      "Demonstrated end-to-end trustless dead-man's switch settlement across NEAR Testnet and Sepolia ETH with zero off-chain guardian dependencies.",
     highlights: [
       "Keyless contract deployment (keys: []) for trustless execution",
       "Cross-chain deterministic Sepolia ETH release via NEAR MPC Chain Signatures",
@@ -88,8 +105,20 @@ export const STEVBEQ_PROJECTS: ProjectItem[] = [
     subtitle: "Cross-Platform Mobile Task Engine",
     category: "Mobile App · Flutter · Dart",
     year: "2025",
+    role: "Mobile Developer",
     description:
       "Native-feel cross-platform mobile task and workflow manager engineered with Flutter and Dart, focused on clean state management, fast tactile interactions, and distraction-free daily planning.",
+    overview:
+      "KwakTodo is a cross-platform Flutter application designed around immediate gesture responsiveness, structured daily priorities, and resilient local-to-cloud task persistence.",
+    challenge:
+      "Mobile task apps often suffer from sluggish list rebuilds, bloated navigation trees, and jarring transitions that break momentum during quick daily capture.",
+    architecture: [
+      "Structured modular Flutter widget trees with localized state updates to preserve 60fps scrolling and list transitions across Android and iOS targets.",
+      "Wired Firebase services and REST API synchronization paths for reliable persistence across active user sessions.",
+      "Refined one-handed task prioritization, completion feedback, and clean typographic spacing for low-friction daily check-ins.",
+    ],
+    outcome:
+      "Delivered a cohesive cross-platform mobile task manager with fluid native-feel gestures and clean cloud-ready architecture.",
     highlights: [
       "60fps cross-platform rendering with custom Flutter widget architecture",
       "Clean local & cloud-ready reactive state flow",
@@ -109,8 +138,20 @@ export const STEVBEQ_PROJECTS: ProjectItem[] = [
     subtitle: "PT. Indo Techno Medic Fullstack System",
     category: "Enterprise Web · Laravel · SQL",
     year: "2025",
+    role: "Fullstack Programmer",
     description:
       "End-to-end fullstack web application developed during a 4-month programmer tenure at PT. Indo Techno Medic, delivering structured database architecture, RESTful service layers, and responsive operational dashboards.",
+    overview:
+      "Developed production fullstack modules during a 4-month programmer tenure at PT. Indo Techno Medic, connecting relational medical/enterprise schemas to clean role-based web workflows.",
+    challenge:
+      "Clinical and operational staff needed strict permission boundaries, consistent auditability across records, and fast querying without multi-step manual bottlenecks.",
+    architecture: [
+      "Engineered structured MVC service boundaries and RESTful endpoints in PHP and Laravel with validated request contracts.",
+      "Modeled normalized MySQL and PostgreSQL tables with indexed query paths to keep operational reporting and lookups responsive.",
+      "Built responsive Tailwind CSS operational views tailored to distinct staff permissions and clinical workflows.",
+    ],
+    outcome:
+      "Delivered dependable fullstack internal web modules uniting schema integrity, role-based access control, and day-to-day operational speed.",
     highlights: [
       "Engineered complete backend & frontend modules as Fullstack Programmer",
       "Relational database modeling and query optimization (MySQL / PostgreSQL)",
@@ -129,8 +170,20 @@ export const STEVBEQ_PROJECTS: ProjectItem[] = [
     subtitle: "Schedule Flow KRS & near-polygraph",
     category: "Web Tooling · Vue · TypeScript",
     year: "2025–2026",
+    role: "Creator & Fullstack Engineer",
     description:
       "Collection of open-source repositories including university course scheduling automation (Schedule Flow KRS) and experimental TypeScript developer tooling (near-polygraph).",
+    overview:
+      "An active engineering sandbox uniting academic workflow automation (Schedule Flow KRS) with experimental TypeScript and web tooling prototypes (near-polygraph).",
+    challenge:
+      "Manual course enrollment planning and rapid protocol prototyping suffer from hard-to-spot schedule collisions and slow feedback loops across terminal and UI tools.",
+    architecture: [
+      "Built interactive KRS academic timetable composition and schedule conflict detection interfaces using Vue, React, and Vite.",
+      "Combined strict TypeScript frontend modules with Python automation scripts and Supabase storage for rapid fullstack iteration.",
+      "Maintained clean open-source repository structures geared toward fast visual debugging and reusable component patterns.",
+    ],
+    outcome:
+      "Published modular open-source utilities and scheduling tools actively refined under the @StevBeq GitHub workspace.",
     highlights: [
       "Interactive KRS academic schedule planner and conflict visualizer",
       "Experimental TypeScript tooling and web interface prototypes",
@@ -210,8 +263,8 @@ export const STEVBEQ_EDUCATION: EducationItem[] = [
     id: "ukdw-s1",
     institution: "Universitas Kristen Duta Wacana (UKDW)",
     degree: "S1 — Information Systems (Sistem Informasi)",
-    period: "Entry Sept 2026",
-    status: "Bachelor Track",
+    period: "Semester 5 · Active",
+    status: "Current Track",
   },
   {
     id: "uty-d3",

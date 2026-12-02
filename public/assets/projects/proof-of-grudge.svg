@@ -45,14 +45,14 @@
   <rect x="786" y="120" width="446" height="548" rx="22" fill="#141824" stroke="#FFFFFF" stroke-opacity="0.1"/>
   <text x="820" y="168" fill="#F4F2EC" font-family="monospace" font-size="14" font-weight="700">CROSS-CHAIN RELEASE FLOW</text>
   <rect x="820" y="198" width="378" height="110" rx="16" fill="#0D1018" stroke="#2563EB" stroke-opacity="0.45"/>
-  <text x="846" y="236" fill="#60A5FA" font-family="monospace" font-size="12">01 // NEAR CONTRACT STATE</text>
+  <text x="846" y="236" fill="#60A5FA" font-family="monospace" font-size="12">01 · NEAR CONTRACT STATE</text>
   <text x="846" y="274" fill="#F4F2EC" font-family="sans-serif" font-size="20" font-weight="700">Verify Expiry &amp; Bond</text>
   <line x1="1009" y1="308" x2="1009" y2="354" stroke="#FF4D00" stroke-width="3" stroke-dasharray="6 6"/>
   <rect x="820" y="354" width="378" height="110" rx="16" fill="#0D1018" stroke="#FF4D00" stroke-opacity="0.5"/>
-  <text x="846" y="392" fill="#FF6B35" font-family="monospace" font-size="12">02 // MPC SIGNER NETWORK</text>
+  <text x="846" y="392" fill="#FF6B35" font-family="monospace" font-size="12">02 · MPC SIGNER NETWORK</text>
   <text x="846" y="430" fill="#F4F2EC" font-family="sans-serif" font-size="20" font-weight="700">Sign Deterministic ETH Tx</text>
   <line x1="1009" y1="464" x2="1009" y2="510" stroke="#10B981" stroke-width="3" stroke-dasharray="6 6"/>
   <rect x="820" y="510" width="378" height="118" rx="16" fill="#0D1018" stroke="#10B981" stroke-opacity="0.5"/>
-  <text x="846" y="548" fill="#34D399" font-family="monospace" font-size="12">03 // SEPOLIA SETTLEMENT</text>
+  <text x="846" y="548" fill="#34D399" font-family="monospace" font-size="12">03 · SEPOLIA SETTLEMENT</text>
   <text x="846" y="586" fill="#F4F2EC" font-family="sans-serif" font-size="20" font-weight="700">Trustless Payout Released</text>
 </svg>

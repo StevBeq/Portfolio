@@ -65,7 +65,7 @@ export function DotMatrixNameCanvas({
       const { width, height } = dimsRef.current;
       if (width === 0 || height === 0) return;
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "rgba(244, 245, 248, 0.92)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.98)";
       const particles = particlesRef.current;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
@@ -108,7 +108,7 @@ export function DotMatrixNameCanvas({
       offCtx.fillText(text, width / 2, height / 2 + fontSize * 0.03);
 
       const pixels = offCtx.getImageData(0, 0, width, height).data;
-      const baseStep = width < 640 ? 7 : 9;
+      const baseStep = width < 640 ? 6 : 8;
       const step = lowEnd ? baseStep + 3 : baseStep;
       const list: DriftParticle[] = [];
 
@@ -122,7 +122,7 @@ export function DotMatrixNameCanvas({
               originY: y,
               vx: 0,
               vy: 0,
-              size: width < 640 ? 1.85 : 2.25,
+              size: width < 640 ? 2.15 : 2.65,
               phase: x * 0.011 + y * 0.009,
               normX: x / Math.max(1, width),
             });
@@ -185,18 +185,18 @@ export function DotMatrixNameCanvas({
         const distWave = Math.abs(p.normX - waveCenter);
         const waveBoost = Math.max(0, 1 - distWave * 4.2);
 
-        // Strictly Royal Bridge Blue tints + Pure White (#FFFFFF / #C7D8FC / #9DB8FB)
-        let fillColor = "rgba(244, 245, 248, 0.88)";
-        let nodeSize = p.size + waveBoost * 0.7;
+        // Bright Crisp White against Royal Bridge Blue backdrop
+        let fillColor = "rgba(255, 255, 255, 0.97)";
+        let nodeSize = p.size + waveBoost * 0.85;
 
         if (speed > 2.2) {
           fillColor = "#FFFFFF";
-          nodeSize = p.size + 0.95;
-        } else if (waveBoost > 0.35) {
-          fillColor = "#C7D8FC";
+          nodeSize = p.size + 1.0;
+        } else if (waveBoost > 0.32) {
+          fillColor = "#FFFFFF";
         } else if (speed > 0.8) {
-          fillColor = "#9DB8FB";
-          nodeSize = p.size + 0.45;
+          fillColor = "#DCE8FF";
+          nodeSize = p.size + 0.5;
         }
 
         ctx.fillStyle = fillColor;
