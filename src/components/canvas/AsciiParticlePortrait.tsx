@@ -52,6 +52,7 @@ interface AsciiParticlePortraitProps {
   tintBlue?: boolean;
   repulsionRadius?: number;
   paused?: boolean;
+  shouldLoad?: boolean;
 }
 
 function computeShiftTransform(width: number, height: number, shift: number) {
@@ -87,6 +88,7 @@ export function AsciiParticlePortrait({
   tintBlue = true,
   repulsionRadius = 92,
   paused = false,
+  shouldLoad = true,
 }: AsciiParticlePortraitProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -132,6 +134,7 @@ export function AsciiParticlePortrait({
   }, []);
 
   useEffect(() => {
+    if (!shouldLoad) return;
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
@@ -729,7 +732,7 @@ export function AsciiParticlePortrait({
       window.removeEventListener("pointerleave", handleWindowPointerLeave);
       resizeObserver.disconnect();
     };
-  }, [src, cellSize, tintBlue, repulsionRadius, assemblyRef, portraitShiftRef, monogramMorphRef]);
+  }, [src, cellSize, tintBlue, repulsionRadius, shouldLoad, assemblyRef, portraitShiftRef, monogramMorphRef]);
 
   const cycleMode = () => {
     setMode((prev) => (prev === "ascii" ? "hybrid" : prev === "hybrid" ? "photo" : "ascii"));

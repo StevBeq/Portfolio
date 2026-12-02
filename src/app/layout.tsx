@@ -29,6 +29,7 @@ const instrumentSerif = Instrument_Serif({
   style: "italic",
   variable: "--font-serif-italic",
   display: "swap",
+  preload: false,
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -47,6 +48,9 @@ export const metadata: Metadata = {
   title: "StevBeq — Steven Arnaldo Setiawan | Fullstack Web & Mobile Developer",
   description:
     "Portfolio of Steven Arnaldo Setiawan (StevBeq) — Fullstack Web & Mobile Developer building scalable Next.js, React, Laravel, and Flutter applications.",
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({

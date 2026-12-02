@@ -2,7 +2,6 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Flip } from "gsap/Flip";
 import { CustomEase } from "gsap/CustomEase";
 import { useGSAP } from "@gsap/react";
 
@@ -25,7 +24,7 @@ export function prefersReducedMotion(): boolean {
 export function registerGSAP() {
   if (typeof window === "undefined" || isRegistered) return;
 
-  gsap.registerPlugin(ScrollTrigger, Flip, CustomEase, useGSAP);
+  gsap.registerPlugin(ScrollTrigger, CustomEase, useGSAP);
 
   // Prevent jumps after tab switch or heavy frame; keep 1:1 with Lenis RAF ticker
   gsap.ticker.lagSmoothing(0);
@@ -55,4 +54,4 @@ if (typeof window !== "undefined") {
   registerGSAP();
 }
 
-export { gsap, ScrollTrigger, Flip, CustomEase, useGSAP };
+export { gsap, ScrollTrigger, CustomEase, useGSAP };

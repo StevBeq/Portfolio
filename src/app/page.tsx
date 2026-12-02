@@ -1,13 +1,22 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Sun } from "lucide-react";
 import { gsap, ScrollTrigger, prefersReducedMotion } from "@/lib/gsap";
 import { usePortfolioLayer } from "@/components/providers/SmoothScrollProvider";
 import { HeroOpeningSection } from "@/components/layer1/HeroOpeningSection";
 import { PinnedProjectShowcase } from "@/components/layer1/PinnedProjectShowcase";
 import { PreLayer2PortalSection } from "@/components/layer1/PreLayer2PortalSection";
-import { Layer2Dashboard } from "@/components/layer2/Layer2Dashboard";
+
+const loadLayer2Dashboard = () => import("@/components/layer2/Layer2Dashboard");
+const Layer2Dashboard = dynamic(
+  () => loadLayer2Dashboard().then((m) => m.Layer2Dashboard),
+  {
+    ssr: false,
+    loading: () => <div className="min-h-screen w-full bg-[#2F6BF2]" />,
+  }
+);
 
 export default function PortfolioEntryPage() {
   const {
@@ -79,6 +88,7 @@ export default function PortfolioEntryPage() {
   useEffect(() => {
     if (!isEnteringLayer2 || activeLayer !== "layer1" || !cartoonCurtainRef.current) return;
 
+    void loadLayer2Dashboard();
     const { xPercent, yPercent } = portalOrigin;
     const curtainEl = cartoonCurtainRef.current;
     const badgeEl = cartoonBadgeRef.current;
@@ -355,6 +365,8 @@ export default function PortfolioEntryPage() {
           <button
             type="button"
             onClick={() => enterLayer2({ xPercent: 94, yPercent: 92 })}
+            onMouseEnter={() => void loadLayer2Dashboard()}
+            onFocus={() => void loadLayer2Dashboard()}
             aria-label="Open Layer 2 Interactive Light Mode"
             className={`group fixed right-6 bottom-6 z-50 flex h-12 max-w-[48px] items-center overflow-hidden rounded-full transition-all duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] hover:max-w-[285px] cursor-pointer ${
               orbStage === "finale"
@@ -455,6 +467,10 @@ export default function PortfolioEntryPage() {
           <img
             src="/assets/logo/LogoLight.webp"
             alt="StevBeq"
+            width={80}
+            height={80}
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-contain"
           />
           <span className="absolute -right-3 -bottom-3 flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-[#10131A] bg-[#FFD23F] font-mono text-xs font-black text-[#10131A] shadow-[0_3px_0_#10131A]">

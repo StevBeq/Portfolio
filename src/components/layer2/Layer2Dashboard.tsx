@@ -660,6 +660,9 @@ export function Layer2Dashboard() {
               <img
                 src="/assets/logo/LogoLight.webp"
                 alt="StevBeq SB Monogram"
+                width={40}
+                height={40}
+                decoding="async"
                 className="h-full w-full object-contain"
               />
             </button>
@@ -893,6 +896,9 @@ export function Layer2Dashboard() {
                       <img
                         src="/assets/me/Foto-Semi-Formal.webp"
                         alt={STEVBEQ_PROFILE.fullName}
+                        width={78}
+                        height={78}
+                        decoding="async"
                         className="h-full w-full object-cover object-top"
                       />
                     </div>
@@ -1310,12 +1316,16 @@ export function Layer2Dashboard() {
                                 <img
                                   src={proj.previewImages[0]}
                                   alt={`${proj.title} screen 1`}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="h-full rounded-lg border border-white/20 object-contain shadow-md"
                                 />
                                 {proj.previewImages[1] && (
                                   <img
                                     src={proj.previewImages[1]}
                                     alt={`${proj.title} screen 2`}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="h-full rounded-lg border border-white/20 object-contain shadow-md"
                                   />
                                 )}
@@ -1324,6 +1334,8 @@ export function Layer2Dashboard() {
                               <img
                                 src={proj.previewImages[0]}
                                 alt={proj.title}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-auto max-w-full rounded-lg border border-white/15 object-cover object-top shadow-md transition-transform duration-200 group-hover:scale-[1.03]"
                               />
                             )}
@@ -1724,6 +1736,8 @@ export function Layer2Dashboard() {
                         <img
                           src={selectedProject.previewImages[0]}
                           alt={`${selectedProject.title} screen 1`}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full rounded-2xl border-[3px] border-white/20 object-contain shadow-2xl"
                         />
                       )}
@@ -1732,6 +1746,8 @@ export function Layer2Dashboard() {
                           <img
                             src={selectedProject.previewImages[1]}
                             alt={`${selectedProject.title} screen 2`}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full rounded-2xl border-[3px] border-white/20 object-contain shadow-2xl"
                           />
                         )}
@@ -1778,6 +1794,8 @@ export function Layer2Dashboard() {
                     <img
                       src={selectedProject.previewImages[0]}
                       alt={selectedProject.title}
+                      loading="lazy"
+                      decoding="async"
                       className="aspect-video w-full object-cover object-top"
                     />
                   </div>

@@ -82,7 +82,7 @@ function ProjectVisualStage({
             )}
             {isMobileApp ? "MOBILE APP" : "WEB PLATFORM"}
           </span>
-          <span className="hidden font-mono text-xs text-[#10131A]/55 sm:inline">
+          <span className="hidden font-mono text-xs text-[#10131A]/70 sm:inline">
             {project.subtitle}
           </span>
         </div>
@@ -111,6 +111,8 @@ function ProjectVisualStage({
                 <img
                   src={project.previewImages[0]}
                   alt={`${project.title} mobile home preview`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full rounded-[20px] object-cover object-top sm:rounded-[27px]"
                 />
               </div>
@@ -120,6 +122,8 @@ function ProjectVisualStage({
                 <img
                   src={project.previewImages[1] ?? project.previewImages[0]}
                   alt={`${project.title} mobile secondary preview`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full rounded-[20px] object-cover object-top sm:rounded-[27px]"
                 />
               </div>
@@ -134,10 +138,10 @@ function ProjectVisualStage({
                   <span className="h-2.5 w-2.5 rounded-full bg-[#10131A]/20" />
                   <span className="h-2.5 w-2.5 rounded-full bg-[#2F6BF2]/60" />
                 </div>
-                <span className="rounded-md bg-white px-3 py-0.5 font-mono text-[10px] tracking-wider text-[#10131A]/55 shadow-2xs">
+                <span className="rounded-md bg-white px-3 py-0.5 font-mono text-[10px] tracking-wider text-[#10131A]/70 shadow-2xs">
                   stevbeq.dev/builds/{project.id}
                 </span>
-                <span className="font-mono text-[10px] text-[#10131A]/40">{project.year}</span>
+                <span className="font-mono text-[10px] text-[#10131A]/70">{project.year}</span>
               </div>
 
               {/* 16:9 Screenshot Slot */}
@@ -145,6 +149,8 @@ function ProjectVisualStage({
                 <img
                   src={project.previewImages[0]}
                   alt={`${project.title} desktop web preview`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover object-top"
                 />
               </div>
@@ -179,7 +185,7 @@ function ProjectVisualStage({
               href={project.liveUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 font-bold text-[#2F6BF2] transition hover:text-[#10131A]"
+              className="inline-flex items-center gap-1 font-bold text-[#1D54D6] transition hover:text-[#10131A]"
             >
               Live Site <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -355,7 +361,7 @@ export function PinnedProjectShowcase() {
       className="relative flex h-screen min-h-[640px] w-full flex-col justify-between overflow-hidden bg-[#F4F5F8] px-5 py-4 text-[#10131A] select-none sm:px-8 lg:px-10"
     >
       {/* Top Balanced Chrome (h-14 matching all 7 Layer 1 Moments!) */}
-      <header className="relative z-20 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/50 uppercase">
+      <header className="relative z-20 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/70 uppercase">
         <span>SELECTED WORK · 2024 — 2026</span>
         <span>SCROLL OR SELECT ↓</span>
       </header>
@@ -377,7 +383,7 @@ export function PinnedProjectShowcase() {
                   <DotMatrixDigit key={`m-${i}`} char={d} />
                 ))}
               </div>
-              <span className="font-mono text-base font-bold text-[#10131A]/30">
+              <span className="font-mono text-base font-bold text-[#10131A]/65">
                 /0{STEVBEQ_PROJECTS.length}
               </span>
             </div>
@@ -413,7 +419,7 @@ export function PinnedProjectShowcase() {
               <span className="font-serif-italic font-normal text-[#2F6BF2]">holds up</span>.
             </h2>
 
-            <p className="mt-2.5 text-xs leading-relaxed text-[#10131A]/60 xl:text-sm">
+            <p className="mt-2.5 text-xs leading-relaxed text-[#10131A]/75 xl:text-sm">
               Enterprise systems, mobile apps, and protocol tooling — each one designed to be used,
               not just shown.
             </p>
@@ -430,7 +436,7 @@ export function PinnedProjectShowcase() {
                       className={`group flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition cursor-pointer ${
                         isActive
                           ? "bg-white text-[#10131A] shadow-[0_8px_24px_rgba(47,107,242,0.12)]"
-                          : "text-[#10131A]/45 hover:bg-white/60 hover:text-[#10131A]/85"
+                          : "text-[#10131A]/70 hover:bg-white/60 hover:text-[#10131A]/90"
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
@@ -450,8 +456,8 @@ export function PinnedProjectShowcase() {
                       <span
                         className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wider uppercase ${
                           isActive
-                            ? "border-[#2F6BF2]/30 bg-[#C7D8FC]/50 text-[#2F6BF2]"
-                            : "border-[#10131A]/10 text-[#10131A]/35"
+                            ? "border-[#2F6BF2]/30 bg-[#C7D8FC]/50 text-[#1D4ED8]"
+                            : "border-[#10131A]/10 text-[#10131A]/68"
                         }`}
                       >
                         {project.previewType === "mobile" ? "APP" : "WEB"}
@@ -465,15 +471,15 @@ export function PinnedProjectShowcase() {
             {/* Active Project Metadata Crisp White Card */}
             <div className="mt-4 rounded-[20px] border border-[#10131A]/[0.08] bg-white p-4 shadow-[0_18px_42px_rgba(47,107,242,0.11)] xl:mt-5 xl:p-5">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-[10px] font-bold tracking-wider text-[#2F6BF2] uppercase">
+                <p className="font-mono text-[10px] font-bold tracking-wider text-[#1D54D6] uppercase">
                   {activeProject.category}
                 </p>
-                <span className="font-mono text-[10px] text-[#10131A]/45">
+                <span className="font-mono text-[10px] text-[#10131A]/68">
                   {activeProject.year}
                 </span>
               </div>
 
-              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#10131A]/70 xl:text-[13px]">
+              <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#10131A]/75 xl:text-[13px]">
                 {activeProject.description}
               </p>
 
@@ -498,7 +504,7 @@ export function PinnedProjectShowcase() {
                   <DotMatrixDigit key={i} char={d} />
                 ))}
               </div>
-              <span className="font-mono text-xl font-bold text-[#10131A]/25 xl:text-2xl">
+              <span className="font-mono text-xl font-bold text-[#10131A]/65 xl:text-2xl">
                 /0{STEVBEQ_PROJECTS.length}
               </span>
             </div>

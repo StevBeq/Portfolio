@@ -37,20 +37,6 @@ export function DotMatrixNameCanvas({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        visibleRef.current = entry.isIntersecting;
-      },
-      { threshold: 0.04 }
-    );
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
@@ -60,6 +46,8 @@ export function DotMatrixNameCanvas({
     const lowEnd = isLowEndDevice();
     const reducedMotion = prefersReducedMotion();
     let isCancelled = false;
+    let hasInitialized = false;
+    let tickerAttached = false;
 
     const drawStatic = () => {
       const { width, height } = dimsRef.current;
@@ -206,22 +194,41 @@ export function DotMatrixNameCanvas({
       }
     };
 
-    buildParticles();
-    if (!reducedMotion) {
-      gsap.ticker.add(renderTick);
-    }
-
     const resizeObserver = new ResizeObserver(() => {
-      buildParticles();
+      if (hasInitialized) {
+        buildParticles();
+      }
     });
-    resizeObserver.observe(container);
+
+    const intersectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        visibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          if (!hasInitialized) {
+            hasInitialized = true;
+            buildParticles();
+            resizeObserver.observe(container);
+          }
+          if (!reducedMotion && !tickerAttached) {
+            gsap.ticker.add(renderTick);
+            tickerAttached = true;
+          }
+        } else if (tickerAttached) {
+          gsap.ticker.remove(renderTick);
+          tickerAttached = false;
+        }
+      },
+      { rootMargin: "700px 0px", threshold: 0.01 }
+    );
+    intersectionObserver.observe(container);
 
     return () => {
       isCancelled = true;
-      if (!reducedMotion) {
+      intersectionObserver.disconnect();
+      resizeObserver.disconnect();
+      if (tickerAttached) {
         gsap.ticker.remove(renderTick);
       }
-      resizeObserver.disconnect();
     };
   }, [text]);
 

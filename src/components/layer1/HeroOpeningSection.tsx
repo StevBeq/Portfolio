@@ -132,10 +132,26 @@ export function HeroOpeningSection() {
   const [activePillar, setActivePillar] = useState(0);
   const [swarmActive, setSwarmActive] = useState(false);
   const [portraitMode, setPortraitMode] = useState<PortraitRenderMode>("ascii");
+  const [portraitReady, setPortraitReady] = useState(hasCompletedOpeningLoader);
   const [wibTime, setWibTime] = useState("12:00:00");
 
   const narrativeTokens = useMemo(() => buildNarrativeTokens(), []);
   const { scrollToSection, scrollToPosition } = usePortfolioLayer();
+
+  // Warm up ASCII portrait sampling during idle time after opening completes (or immediately on scroll)
+  useEffect(() => {
+    if (!preloaderDone || portraitReady || typeof window === "undefined") return;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (win.requestIdleCallback) {
+      const idleId = win.requestIdleCallback(() => setPortraitReady(true), { timeout: 1500 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+    const timer = setTimeout(() => setPortraitReady(true), 700);
+    return () => clearTimeout(timer);
+  }, [preloaderDone, portraitReady]);
 
   // Live Yogyakarta (UTC+7) clock
   useEffect(() => {
@@ -228,9 +244,9 @@ export function HeroOpeningSection() {
               0
             )
             .fromTo(
-              ".loader-laser-tip",
-              { left: "0%", opacity: 1 },
-              { left: "100%", opacity: 1, duration: 1.45, ease: "power2.inOut" },
+              ".loader-laser-tip-track",
+              { xPercent: 0 },
+              { xPercent: 100, duration: 1.45, ease: "power2.inOut" },
               0
             )
             .fromTo(
@@ -403,6 +419,9 @@ export function HeroOpeningSection() {
             setSwarmActive((prev) => (prev === inSwarm ? prev : inSwarm));
 
             // Astrolabe Orrery -> Face Fullscreen Magnetic Vortex Gather (1.30 -> 1.60)
+            if (t >= 0.35) {
+              setPortraitReady((prev) => (prev ? prev : true));
+            }
             portraitAssemblyRef.current = lowEnd ? 1 : clamp01((t - 1.3) / 0.3);
 
             // Editorial Side-by-Side Shift: Face glides left before right-side bio enters (1.88 -> 2.06)
@@ -763,9 +782,11 @@ export function HeroOpeningSection() {
               }}
             />
             <div
-              className="loader-laser-tip absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F4F5F8] shadow-[0_0_24px_6px_rgba(47,107,242,0.95)]"
-              style={{ left: "0%" }}
-            />
+              className="loader-laser-tip-track pointer-events-none absolute top-1/2 right-0 left-0 -translate-y-1/2"
+              style={{ transform: "translate3d(0%, 0, 0)" }}
+            >
+              <div className="loader-laser-tip absolute top-1/2 left-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F4F5F8] shadow-[0_0_24px_6px_rgba(47,107,242,0.95)]" />
+            </div>
           </div>
 
           {/* Minimalist Precision Readout along the Horizon */}
@@ -820,6 +841,9 @@ export function HeroOpeningSection() {
               <img
                 src="/assets/logo/LogoDark.webp"
                 alt="StevBeq Brand Mark"
+                width={32}
+                height={32}
+                decoding="async"
                 className="h-8 w-8 rounded-lg border border-white/15 object-cover"
               />
               <span className="font-bold tracking-widest text-[#F4F5F8] uppercase">
@@ -917,6 +941,7 @@ export function HeroOpeningSection() {
       <FluidTechStackLayer
         activePillar={activePillar}
         pillarProgressRef={astrolabePillarRef}
+        astrolabeFormRef={astrolabeFormRef}
         astrolabeSpinRef={astrolabeSpinRef}
         astrolabeHoverRef={astrolabeHoverRef}
         astrolabePulseRef={astrolabePulseRef}
@@ -930,6 +955,7 @@ export function HeroOpeningSection() {
           src="/assets/me/Foto-Semi-Formal.webp"
           defaultMode="ascii"
           controlledMode={portraitMode}
+          shouldLoad={portraitReady}
           assemblyRef={portraitAssemblyRef}
           portraitShiftRef={portraitShiftRef}
           monogramMorphRef={monogramMorphRef}

@@ -298,6 +298,7 @@ const SHELL_PRESETS: ReadonlyArray<{
 interface FluidTechStackLayerProps {
   activePillar: number;
   pillarProgressRef: React.RefObject<number>;
+  astrolabeFormRef: React.RefObject<number>;
   astrolabeSpinRef: React.RefObject<number>;
   astrolabeHoverRef: React.RefObject<AstrolabeHoverState>;
   astrolabePulseRef: React.RefObject<AstrolabePulseState>;
@@ -308,6 +309,7 @@ interface FluidTechStackLayerProps {
 export function FluidTechStackLayer({
   activePillar,
   pillarProgressRef,
+  astrolabeFormRef,
   astrolabeSpinRef,
   astrolabeHoverRef,
   astrolabePulseRef,
@@ -318,7 +320,7 @@ export function FluidTechStackLayer({
   const orreryStageRef = useRef<HTMLDivElement | null>(null);
   const nodeRefs = useRef<Array<HTMLDivElement | null>>([]);
   const progressBarRef = useRef<HTMLDivElement | null>(null);
-  const progressDotRef = useRef<HTMLSpanElement | null>(null);
+  const progressDotRef = useRef<HTMLDivElement | null>(null);
 
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
@@ -395,11 +397,41 @@ export function FluidTechStackLayer({
     window.addEventListener("pointermove", handleWindowPointerMove, { passive: true });
     window.addEventListener("pointerup", handleWindowPointerUp, { passive: true });
 
+    let wasActive = false;
+    const metrics = {
+      vpW: window.innerWidth,
+      vpH: window.innerHeight,
+      cLeft: 0,
+      cTop: 0,
+      oLeft: 0,
+      oTop: 0,
+      ready: false,
+    };
+
+    const measureMetrics = () => {
+      const cRect = container.getBoundingClientRect();
+      metrics.vpW = cRect.width || window.innerWidth;
+      metrics.vpH = cRect.height || window.innerHeight;
+      metrics.cLeft = cRect.left;
+      metrics.cTop = cRect.top;
+      if (orreryStage) {
+        const oRect = orreryStage.getBoundingClientRect();
+        metrics.oLeft = oRect.left;
+        metrics.oTop = oRect.top;
+      }
+      metrics.ready = true;
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      metrics.ready = false;
+    });
+    resizeObserver.observe(container);
+    if (orreryStage) resizeObserver.observe(orreryStage);
+
     const tick = (timeSec: number) => {
-      const containerOpacity = parseFloat(
-        container.style.opacity || getComputedStyle(container).opacity
-      );
-      if (Number.isFinite(containerOpacity) && containerOpacity < 0.04) {
+      const isScene2Active = (astrolabeFormRef.current ?? 0) >= 0.32;
+      if (!isScene2Active) {
+        wasActive = false;
         if (astrolabeHoverRef.current?.active) {
           astrolabeHoverRef.current.active = false;
         }
@@ -412,6 +444,12 @@ export function FluidTechStackLayer({
           setHoveredId(null);
         }
         return;
+      }
+
+      // Measure BEFORE any style writes in this tick, only when entering Scene 2 or after resize
+      if (!wasActive || !metrics.ready) {
+        measureMetrics();
+        wasActive = true;
       }
 
       // Inertia decay from drag-to-spin
@@ -432,19 +470,20 @@ export function FluidTechStackLayer({
         progressBarRef.current.style.transform = `scaleX(${railFrac.toFixed(4)})`;
       }
       if (progressDotRef.current) {
-        progressDotRef.current.style.left = `${((prog / (CAPABILITY_PILLARS.length - 1)) * 100).toFixed(2)}%`;
+        progressDotRef.current.style.transform = `translate3d(${(
+          (prog / (CAPABILITY_PILLARS.length - 1)) *
+          100
+        ).toFixed(2)}%, 0, 0)`;
       }
 
-      if (!orreryStage || window.innerWidth < 768) return;
+      if (!orreryStage || metrics.vpW < 768) return;
 
-      const cRect = container.getBoundingClientRect();
-      const oRect = orreryStage.getBoundingClientRect();
-      const vpW = cRect.width || window.innerWidth;
-      const vpH = cRect.height || window.innerHeight;
-      const astroScreenX = cRect.left + vpW * 0.69;
-      const astroScreenY = cRect.top + vpH * 0.5;
-      const localCx = astroScreenX - oRect.left;
-      const localCy = astroScreenY - oRect.top;
+      const vpW = metrics.vpW;
+      const vpH = metrics.vpH;
+      const astroScreenX = metrics.cLeft + vpW * 0.69;
+      const astroScreenY = metrics.cTop + vpH * 0.5;
+      const localCx = astroScreenX - metrics.oLeft;
+      const localCy = astroScreenY - metrics.oTop;
 
       const astroR = Math.min(vpW * 0.19, vpH * 0.34);
       const astroFov = Math.max(540, astroR * 2.8);
@@ -567,10 +606,11 @@ export function FluidTechStackLayer({
 
     return () => {
       gsap.ticker.remove(tick);
+      resizeObserver.disconnect();
       window.removeEventListener("pointermove", handleWindowPointerMove);
       window.removeEventListener("pointerup", handleWindowPointerUp);
     };
-  }, [pillarProgressRef, astrolabeSpinRef, astrolabeHoverRef, astrolabeLinksRef]);
+  }, [pillarProgressRef, astrolabeFormRef, astrolabeSpinRef, astrolabeHoverRef, astrolabeLinksRef]);
 
   const handleOrreryPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     isDraggingRef.current = true;
@@ -733,11 +773,13 @@ export function FluidTechStackLayer({
                 className="h-[2px] -top-[0.5px] w-full origin-left bg-[#2F6BF2]"
                 style={{ transform: "scaleX(0.02)" }}
               />
-              <span
+              <div
                 ref={progressDotRef}
-                className="absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E0462E] shadow-[0_0_10px_#E0462E]"
-                style={{ left: "0%" }}
-              />
+                className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2"
+                style={{ transform: "translate3d(0%, 0, 0)" }}
+              >
+                <span className="block h-2 w-2 -translate-x-1/2 rounded-full bg-[#E0462E] shadow-[0_0_10px_#E0462E]" />
+              </div>
             </div>
 
             <div className="mt-3 flex items-center justify-between gap-2">
