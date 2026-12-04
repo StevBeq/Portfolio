@@ -6,7 +6,6 @@ import { CustomEase } from "gsap/CustomEase";
 import { useGSAP } from "@gsap/react";
 
 let isRegistered = false;
-let fontsRefreshScheduled = false;
 
 export function isLowEndDevice(): boolean {
   if (typeof window === "undefined") return false;
@@ -38,14 +37,6 @@ export function registerGSAP() {
   // Existing signature curves (portalSnap reserved strictly for the 3 cartoon snap beats)
   CustomEase.create("awwwardsExpo", "M0,0 C0.19,1 0.22,1 1,1");
   CustomEase.create("portalSnap", "M0,0 C0.7,0 0.2,1 1,1");
-
-  // Refresh ScrollTrigger ONCE after web fonts finish loading
-  if (!fontsRefreshScheduled && document.fonts?.ready) {
-    fontsRefreshScheduled = true;
-    document.fonts.ready.then(() => {
-      ScrollTrigger.refresh();
-    });
-  }
 
   isRegistered = true;
 }

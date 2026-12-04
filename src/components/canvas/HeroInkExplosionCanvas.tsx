@@ -269,8 +269,10 @@ interface Meteor3D {
   radius: number;
   radialOffset: number;
   yOffset: number;
-  tiltX: number;
-  tiltZ: number;
+  cosTX: number;
+  sinTX: number;
+  cosTZ: number;
+  sinTZ: number;
   baseWidth: number;
   tailLen: number;
   color: string;
@@ -311,9 +313,36 @@ const METEOR_COLORS = [
 ] as const;
 
 const RING_CONFIGS = [
-  { tiltX: 0.48, tiltZ: -0.22, rScale: 0.42, speedSign: 1 },
-  { tiltX: -0.34, tiltZ: 0.3, rScale: 0.33, speedSign: -1 },
-  { tiltX: 0.62, tiltZ: 0.14, rScale: 0.53, speedSign: 1 },
+  {
+    tiltX: 0.48,
+    tiltZ: -0.22,
+    cosTX: Math.cos(0.48),
+    sinTX: Math.sin(0.48),
+    cosTZ: Math.cos(-0.22),
+    sinTZ: Math.sin(-0.22),
+    rScale: 0.42,
+    speedSign: 1,
+  },
+  {
+    tiltX: -0.34,
+    tiltZ: 0.3,
+    cosTX: Math.cos(-0.34),
+    sinTX: Math.sin(-0.34),
+    cosTZ: Math.cos(0.3),
+    sinTZ: Math.sin(0.3),
+    rScale: 0.33,
+    speedSign: -1,
+  },
+  {
+    tiltX: 0.62,
+    tiltZ: 0.14,
+    cosTX: Math.cos(0.62),
+    sinTX: Math.sin(0.62),
+    cosTZ: Math.cos(0.14),
+    sinTZ: Math.sin(0.14),
+    rScale: 0.53,
+    speedSign: 1,
+  },
 ] as const;
 
 function clamp01(v: number): number {
@@ -381,7 +410,7 @@ export function HeroInkExplosionCanvas({
 
     const reducedMotion = prefersReducedMotion();
     const lowEnd = isLowEndDevice();
-    const meteorCount = reducedMotion ? 48 : lowEnd ? 72 : 120;
+    const meteorCount = reducedMotion ? 44 : lowEnd ? 56 : 88;
 
     let width = Math.max(320, container.clientWidth || window.innerWidth);
     let height = Math.max(320, container.clientHeight || window.innerHeight);
@@ -393,8 +422,8 @@ export function HeroInkExplosionCanvas({
     let lastConstellationPulseTick = constellationPulseRef?.current?.tick ?? 0;
 
     // Pre-allocated scratch buffers (0 heap allocations in renderFrame)
-    const ptsX = new Float32Array(4);
-    const ptsY = new Float32Array(4);
+    const ptsX = new Float32Array(3);
+    const ptsY = new Float32Array(3);
     const starX = new Float32Array(8);
     const starY = new Float32Array(8);
     const starScale = new Float32Array(8);
@@ -443,8 +472,10 @@ export function HeroInkExplosionCanvas({
         const s2 = Math.sin(i * 78.233 + 2.1) * 43758.5453;
         const r2 = s2 - Math.floor(s2);
 
-        const isComet = i === 8 || i === 41 || i === 77 || i === 109;
+        const isComet = i === 8 || i === 31 || i === 57 || i === 81;
         const radius = baseSpan * cfg.rScale * (0.76 + r1 * 0.48);
+        const tiltX = cfg.tiltX + (r2 - 0.5) * 0.12;
+        const tiltZ = cfg.tiltZ + (r1 - 0.5) * 0.12;
 
         nextMeteors.push({
           ringIndex,
@@ -453,8 +484,10 @@ export function HeroInkExplosionCanvas({
           radius,
           radialOffset: (r2 - 0.5) * 48,
           yOffset: (r1 - 0.5) * 76,
-          tiltX: cfg.tiltX + (r2 - 0.5) * 0.12,
-          tiltZ: cfg.tiltZ + (r1 - 0.5) * 0.12,
+          cosTX: Math.cos(tiltX),
+          sinTX: Math.sin(tiltX),
+          cosTZ: Math.cos(tiltZ),
+          sinTZ: Math.sin(tiltZ),
           baseWidth: isComet ? 2.75 : 1.05 + r2 * 1.5,
           tailLen: isComet ? 0.34 : 0.11 + r1 * 0.18,
           color: isComet ? "#E0462E" : METEOR_COLORS[i % METEOR_COLORS.length],
@@ -488,22 +521,20 @@ export function HeroInkExplosionCanvas({
       x: number,
       y: number,
       z: number,
-      yaw: number,
-      pitch: number,
+      cosYaw: number,
+      sinYaw: number,
+      cosPitch: number,
+      sinPitch: number,
       cx: number,
       cy: number,
       fov: number,
       camZOffset: number
     ) => {
-      const cosY = Math.cos(yaw);
-      const sinY = Math.sin(yaw);
-      const x1 = x * cosY - z * sinY;
-      const z1 = x * sinY + z * cosY;
+      const x1 = x * cosYaw - z * sinYaw;
+      const z1 = x * sinYaw + z * cosYaw;
 
-      const cosX = Math.cos(pitch);
-      const sinX = Math.sin(pitch);
-      const y2 = y * cosX - z1 * sinX;
-      const z2 = y * sinX + z1 * cosX;
+      const y2 = y * cosPitch - z1 * sinPitch;
+      const z2 = y * sinPitch + z1 * cosPitch;
 
       const depth = Math.max(95, fov + z2 - camZOffset);
       const scale = fov / depth;
@@ -515,8 +546,10 @@ export function HeroInkExplosionCanvas({
     const ringOrbitPoint3DInto = (
       radius: number,
       yOffset: number,
-      tiltX: number,
-      tiltZ: number,
+      cosTX: number,
+      sinTX: number,
+      cosTZ: number,
+      sinTZ: number,
       angle: number,
       expandMult: number
     ) => {
@@ -525,13 +558,9 @@ export function HeroInkExplosionCanvas({
       const lz = Math.sin(angle) * r;
       const ly = yOffset * expandMult;
 
-      const cosTX = Math.cos(tiltX);
-      const sinTX = Math.sin(tiltX);
       const y1 = ly * cosTX - lz * sinTX;
       const z1 = ly * sinTX + lz * cosTX;
 
-      const cosTZ = Math.cos(tiltZ);
-      const sinTZ = Math.sin(tiltZ);
       ringOut.x = lx * cosTZ - y1 * sinTZ;
       ringOut.y = lx * sinTZ + y1 * cosTZ;
       ringOut.z = z1;
@@ -676,6 +705,10 @@ export function HeroInkExplosionCanvas({
         Math.cos(timeSec * 0.13) * 0.03 +
         scene2Hold * povPitch +
         ease12 * 0.38;
+      const cosYaw = Math.cos(camYaw);
+      const sinYaw = Math.sin(camYaw);
+      const cosPitch = Math.cos(camPitch);
+      const sinPitch = Math.sin(camPitch);
 
       const mx = pointerRef.current.x;
       const my = pointerRef.current.y;
@@ -910,8 +943,29 @@ export function HeroInkExplosionCanvas({
         const segs = 64;
         for (let s = 0; s <= segs; s++) {
           const a = (s / segs) * Math.PI * 2;
-          ringOrbitPoint3DInto(ringRadius, 0, cfg.tiltX, cfg.tiltZ, a, expandMult);
-          project3DInto(ringOut.x, ringOut.y, ringOut.z, camYaw, camPitch, cx, cy, fov, camZOffset);
+          ringOrbitPoint3DInto(
+            ringRadius,
+            0,
+            cfg.cosTX,
+            cfg.sinTX,
+            cfg.cosTZ,
+            cfg.sinTZ,
+            a,
+            expandMult
+          );
+          project3DInto(
+            ringOut.x,
+            ringOut.y,
+            ringOut.z,
+            cosYaw,
+            sinYaw,
+            cosPitch,
+            sinPitch,
+            cx,
+            cy,
+            fov,
+            camZOffset
+          );
           if (s === 0) ctx.moveTo(projOut.sx, projOut.sy);
           else ctx.lineTo(projOut.sx, projOut.sy);
         }
@@ -929,8 +983,29 @@ export function HeroInkExplosionCanvas({
 
         const dir = m.angularSpeed >= 0 ? 1 : -1;
         const mRadius = m.radius + m.radialOffset;
-        ringOrbitPoint3DInto(mRadius, m.yOffset, m.tiltX, m.tiltZ, m.angle, expandMult);
-        project3DInto(ringOut.x, ringOut.y, ringOut.z, camYaw, camPitch, cx, cy, fov, camZOffset);
+        ringOrbitPoint3DInto(
+          mRadius,
+          m.yOffset,
+          m.cosTX,
+          m.sinTX,
+          m.cosTZ,
+          m.sinTZ,
+          m.angle,
+          expandMult
+        );
+        project3DInto(
+          ringOut.x,
+          ringOut.y,
+          ringOut.z,
+          cosYaw,
+          sinYaw,
+          cosPitch,
+          sinPitch,
+          cx,
+          cy,
+          fov,
+          camZOffset
+        );
 
         const baseHeadX = projOut.sx;
         const baseHeadY = projOut.sy;
@@ -985,16 +1060,27 @@ export function HeroInkExplosionCanvas({
         ptsX[0] = liveX;
         ptsY[0] = liveY;
 
-        for (let step = 1; step <= 3; step++) {
-          const frac = step / 3;
+        for (let step = 1; step <= 2; step++) {
+          const frac = step * 0.5;
           const a = m.angle - dir * trailSpan * frac;
-          ringOrbitPoint3DInto(mRadius, m.yOffset, m.tiltX, m.tiltZ, a, expandMult);
+          ringOrbitPoint3DInto(
+            mRadius,
+            m.yOffset,
+            m.cosTX,
+            m.sinTX,
+            m.cosTZ,
+            m.sinTZ,
+            a,
+            expandMult
+          );
           project3DInto(
             ringOut.x,
             ringOut.y,
             ringOut.z,
-            camYaw,
-            camPitch,
+            cosYaw,
+            sinYaw,
+            cosPitch,
+            sinPitch,
             cx,
             cy,
             fov,
@@ -1010,14 +1096,13 @@ export function HeroInkExplosionCanvas({
           m.baseWidth * clampedScale * (1 + warpFactor * 0.4)
         );
 
-        // Pass 1: Tapered vibrant mid/rear meteor tail (segments 1..3)
+        // Pass 1: Tapered vibrant mid/rear meteor tail (segment 1 -> 2)
         ctx.strokeStyle = m.isComet ? "#E0462E" : m.color;
         ctx.lineWidth = baseStrokeW * 0.72;
         ctx.globalAlpha = depthAlpha * (m.isComet ? 0.8 : 0.62) * globalAlpha;
         ctx.beginPath();
         ctx.moveTo(ptsX[1], ptsY[1]);
         ctx.lineTo(ptsX[2], ptsY[2]);
-        ctx.lineTo(ptsX[3], ptsY[3]);
         ctx.stroke();
 
         // Pass 2: Incandescent leading head segment (segments 0..1)

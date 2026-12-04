@@ -6,8 +6,15 @@ import { Sun } from "lucide-react";
 import { gsap, ScrollTrigger, prefersReducedMotion } from "@/lib/gsap";
 import { usePortfolioLayer } from "@/components/providers/SmoothScrollProvider";
 import { HeroOpeningSection } from "@/components/layer1/HeroOpeningSection";
-import { PinnedProjectShowcase } from "@/components/layer1/PinnedProjectShowcase";
-import { PreLayer2PortalSection } from "@/components/layer1/PreLayer2PortalSection";
+
+const PinnedProjectShowcase = dynamic(
+  () => import("@/components/layer1/PinnedProjectShowcase").then((m) => m.PinnedProjectShowcase),
+  { ssr: true }
+);
+const PreLayer2PortalSection = dynamic(
+  () => import("@/components/layer1/PreLayer2PortalSection").then((m) => m.PreLayer2PortalSection),
+  { ssr: true }
+);
 
 const loadLayer2Dashboard = () => import("@/components/layer2/Layer2Dashboard");
 const Layer2Dashboard = dynamic(
@@ -55,6 +62,7 @@ export default function PortfolioEntryPage() {
       trigger: mainEl,
       start: "top top",
       end: "bottom bottom",
+      refreshPriority: 0,
       onUpdate: (self) => {
         const p = Math.max(0, Math.min(1, self.progress));
         const glowOpacity = p < 0.48 ? 0.42 + p * 0.6 : 1;

@@ -54,6 +54,7 @@ export function PreLayer2PortalSection() {
   const physicsRafRef = useRef<number | null>(null);
   const freezeRafRef = useRef<number | null>(null);
   const freezeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasMountedRigRef = useRef(false);
 
   const { activeLayer, enterLayer2 } = usePortfolioLayer();
 
@@ -369,7 +370,11 @@ export function PreLayer2PortalSection() {
       isLaunchingRef.current = false;
       isDraggingRef.current = false;
       tugPowerRef.current = 0;
-      renderRig(0, false, 0, false);
+      if (hasMountedRigRef.current) {
+        renderRig(0, false, 0, false);
+      } else {
+        hasMountedRigRef.current = true;
+      }
     }
   }, [activeLayer, renderRig]);
 
@@ -458,6 +463,7 @@ export function PreLayer2PortalSection() {
           scrub: lowEnd ? 0.5 : 0.75,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          refreshPriority: 1,
           onToggle: (self) => {
             sheetRef.current?.classList.toggle("is-animating", self.isActive);
           },
@@ -566,7 +572,7 @@ export function PreLayer2PortalSection() {
         <div className="footer-intro-copy relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col items-center justify-center px-6 pb-24 text-center">
           <div className="flex items-center gap-3">
             <span className="h-px w-8 bg-white/35" />
-            <p className="font-mono text-[10.5px] font-semibold tracking-[0.38em] text-[#DCE8FF]/90 uppercase">
+            <p className="font-mono text-[10.5px] font-semibold tracking-[0.38em] text-white uppercase">
               STEVEN ARNALDO · PORTFOLIO
             </p>
             <span className="h-px w-8 bg-white/35" />
@@ -581,7 +587,7 @@ export function PreLayer2PortalSection() {
             </span>
           </h2>
 
-          <p className="mt-5 max-w-md text-sm font-normal tracking-[0.02em] text-white/80 sm:text-[15px]">
+          <p className="mt-5 max-w-md text-sm font-normal tracking-[0.02em] text-white sm:text-[15px]">
             Want the complete picture?{" "}
             <span className="font-serif-italic text-lg text-white sm:text-xl">
               Keep pulling.
@@ -616,7 +622,7 @@ export function PreLayer2PortalSection() {
           {/* Minimalist Sheet Edge Handle Peek */}
           <div className="sheet-teaser-bar pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center justify-center gap-2 bg-[#F4F5F8] pt-4 pb-3">
             <span className="h-1.5 w-14 rounded-full bg-[#2F6BF2]/30" />
-            <span className="font-mono text-[10px] font-bold tracking-[0.26em] text-[#10131A]/45 uppercase">
+            <span className="font-mono text-[10px] font-bold tracking-[0.26em] text-[#10131A]/75 uppercase">
               SCROLL TO CONTINUE ↓
             </span>
           </div>
@@ -634,7 +640,7 @@ export function PreLayer2PortalSection() {
             />
 
             {/* Balanced Top Chrome (h-14) */}
-            <div className="pull-stage-header relative z-20 mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/50 uppercase">
+            <div className="pull-stage-header relative z-20 mx-auto flex h-14 w-full max-w-6xl shrink-0 items-center justify-between border-b border-[#10131A]/[0.08] font-mono text-[11px] tracking-widest text-[#10131A]/70 uppercase">
               <span>LAYER 2 WORKSPACE</span>
               <span className="text-[#2F6BF2]">@{STEVBEQ_PROFILE.handle} · FULLSTACK</span>
             </div>

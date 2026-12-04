@@ -29,7 +29,6 @@ const instrumentSerif = Instrument_Serif({
   style: "italic",
   variable: "--font-serif-italic",
   display: "swap",
-  preload: false,
 });
 
 const jakarta = Plus_Jakarta_Sans({

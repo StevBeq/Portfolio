@@ -250,6 +250,7 @@ export function PinnedProjectShowcase() {
           scrub: lowEnd ? 0.5 : 0.75,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          refreshPriority: 2,
           onToggle: (self) => {
             slides.slice(0, 3).forEach((el) => el.classList.toggle("is-animating", self.isActive));
           },

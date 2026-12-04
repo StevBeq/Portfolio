@@ -64,11 +64,12 @@ const PROFILE_SEGMENTS: NarrativeSegment[] = [
 
 type NarrativeToken =
   | { kind: "space"; id: string }
-  | { kind: "word"; id: string; chars: string[]; accent: boolean };
+  | { kind: "word"; id: string; chars: Array<{ ch: string; idx: number }>; accent: boolean };
 
 function buildNarrativeTokens(): NarrativeToken[] {
   const tokens: NarrativeToken[] = [];
   let seq = 0;
+  let charIdx = 0;
   for (const seg of PROFILE_SEGMENTS) {
     const parts = seg.text.split(/(\s+)/);
     for (const part of parts) {
@@ -76,10 +77,11 @@ function buildNarrativeTokens(): NarrativeToken[] {
       if (/^\s+$/.test(part)) {
         tokens.push({ kind: "space", id: `sp-${seq++}` });
       } else {
+        const chars = Array.from(part).map((ch) => ({ ch, idx: charIdx++ }));
         tokens.push({
           kind: "word",
           id: `wd-${seq++}`,
-          chars: Array.from(part),
+          chars,
           accent: Boolean(seg.accent),
         });
       }
@@ -126,6 +128,9 @@ export function HeroOpeningSection() {
   const portraitAssemblyRef = useRef<number>(0);
   const portraitShiftRef = useRef<number>(0);
   const monogramMorphRef = useRef<number>(0);
+  const profileCharElsRef = useRef<Array<HTMLSpanElement | null>>([]);
+  const profileCharAlphaRef = useRef<Float32Array | null>(null);
+  const lastProfileLitProgRef = useRef<number>(-1);
 
   const [preloaderDone, setPreloaderDone] = useState(hasCompletedOpeningLoader);
   const [heroCosmosPaused, setHeroCosmosPaused] = useState(false);
@@ -703,7 +708,13 @@ export function HeroOpeningSection() {
         introCinemaRef.current.progress = 1;
       }
 
-      if (reducedMotion) return;
+      if (reducedMotion) {
+        for (let i = 0; i < profileCharElsRef.current.length; i++) {
+          const el = profileCharElsRef.current[i];
+          if (el) el.style.opacity = "1";
+        }
+        return;
+      }
 
       /* =====================================================================
        * ONE-TAKE 3-POV UNIVERSE + INTERACTIVE ASTROLABE + SIDE-BY-SIDE ILLUMINATED PROFILE
@@ -730,6 +741,7 @@ export function HeroOpeningSection() {
           scrub: lowEnd ? 0.5 : 0.82,
           anticipatePin: 1,
           invalidateOnRefresh: true,
+          refreshPriority: 3,
           onToggle: (self) => {
             perfTargets.forEach((el) => el.classList.toggle("is-animating", self.isActive));
             if (!self.isActive) {
@@ -822,6 +834,39 @@ export function HeroOpeningSection() {
 
             // Editorial Side-by-Side Shift: Face glides left before right-side bio enters (1.88 -> 2.06)
             portraitShiftRef.current = clamp01((t - 1.88) / 0.18);
+
+            // Incremental zero-reflow per-character white illumination sweep (Scene 3 Beat C: 2.04 -> 2.60)
+            if (t >= 1.98 || lastProfileLitProgRef.current > 0) {
+              const litProg = clamp01((t - 2.04) / 0.56);
+              if (Math.abs(litProg - lastProfileLitProgRef.current) > 0.001) {
+                lastProfileLitProgRef.current = litProg;
+                const els = profileCharElsRef.current;
+                const total = els.length;
+                if (total > 0) {
+                  if (!profileCharAlphaRef.current || profileCharAlphaRef.current.length !== total) {
+                    profileCharAlphaRef.current = new Float32Array(total).fill(0.14);
+                  }
+                  const prevAlphas = profileCharAlphaRef.current;
+                  const feather = 10;
+                  const head = litProg * (total + feather);
+                  for (let i = 0; i < total; i++) {
+                    const el = els[i];
+                    if (!el) continue;
+                    const nextA =
+                      litProg <= 0
+                        ? 0.14
+                        : litProg >= 1
+                        ? 1
+                        : 0.14 + 0.86 * clamp01((head - i) / feather);
+                    const quantized = Math.round(nextA * 50) / 50;
+                    if (quantized !== prevAlphas[i]) {
+                      prevAlphas[i] = quantized;
+                      el.style.opacity = String(quantized);
+                    }
+                  }
+                }
+              }
+            }
 
             // Shifted Face -> Swirl -> Centered Giant SB Monogram Morph (2.70 -> 2.92)
             monogramMorphRef.current = clamp01((t - 2.7) / 0.22);
@@ -988,24 +1033,6 @@ export function HeroOpeningSection() {
           { opacity: 1, duration: 0.08, ease: "liquidFlow" },
           2.02
         )
-        .fromTo(
-          ".profile-char",
-          { opacity: 0.14, y: 5 },
-          {
-            opacity: 1,
-            y: 0,
-            stagger: 0.0022,
-            duration: 0.03,
-            ease: "none",
-          },
-          2.04
-        )
-        .fromTo(
-          ".scene3-narrative-foot",
-          { y: 12, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.1, ease: "liquidRise" },
-          2.52
-        )
 
         /* -------- PHASE 4 (2.64 -> 2.98): LEFT PORTRAIT -> SWIRL -> GIANT SB MONOGRAM -------- */
         .to(
@@ -1021,8 +1048,8 @@ export function HeroOpeningSection() {
         )
         .fromTo(
           ".outlined-name-bg",
-          { scale: 0.86, opacity: 0, letterSpacing: "0.14em" },
-          { scale: 1, opacity: 1, letterSpacing: "-0.04em", duration: 0.16, ease: "liquidFlow" },
+          { scale: 0.86, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.16, ease: "liquidFlow" },
           2.74
         )
         .fromTo(
@@ -1188,12 +1215,15 @@ export function HeroOpeningSection() {
           </div>
 
           {/* Minimalist Precision Readout along the Horizon */}
-          <div className="loader-meta-strip absolute inset-x-0 top-1/2 z-30 mx-auto flex max-w-7xl -translate-y-9 items-center justify-between px-6 font-mono text-[11px] tracking-[0.26em] text-white/60 uppercase sm:px-10">
+          <div
+            style={{ contain: "layout style" }}
+            className="loader-meta-strip absolute inset-x-0 top-1/2 z-30 mx-auto flex max-w-7xl -translate-y-9 items-center justify-between px-6 font-mono text-[11px] tracking-[0.26em] text-white/60 uppercase sm:px-10"
+          >
             <span className="inline-flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[#E0462E]" />
               STEVEN ARNALDO · PORTFOLIO
             </span>
-            <span ref={loaderCounterRef} className="font-bold text-[#9DB8FB]">
+            <span ref={loaderCounterRef} className="inline-block w-9 text-right font-bold tabular-nums text-[#9DB8FB]">
               000
             </span>
           </div>
@@ -1420,21 +1450,21 @@ export function HeroOpeningSection() {
                       : "text-[#F4F5F8]"
                   }`}
                 >
-                  {tok.chars.map((ch, idx) => (
+                  {tok.chars.map((item) => (
                     <span
-                      key={`${tok.id}-${idx}`}
-                      className="profile-char inline-block"
+                      key={`${tok.id}-${item.idx}`}
+                      ref={(el) => {
+                        profileCharElsRef.current[item.idx] = el;
+                      }}
+                      style={{ opacity: 0.14 }}
+                      className="inline-block"
                     >
-                      {ch}
+                      {item.ch}
                     </span>
                   ))}
                 </span>
               )
             )}
-          </p>
-
-          <p className="scene3-narrative-foot mt-5 font-mono text-[10px] tracking-[0.2em] text-white/55 uppercase opacity-0 sm:text-[11px]">
-            7°47&rsquo;S 110°22&rsquo;E · YOGYAKARTA · PT. INDO TECHNO MEDIC · UKDW &amp; UTY
           </p>
         </div>
       </div>
@@ -1454,7 +1484,7 @@ export function HeroOpeningSection() {
       {/* Outlined Giant STEVBEQ behind the particle-assembled SB Monogram */}
       <div className="outlined-name-bg pointer-events-none absolute inset-0 z-[22] flex flex-col items-center justify-center opacity-0">
         <span
-          className="font-unbounded text-6xl font-black tracking-tight uppercase sm:text-[8.5rem] lg:text-[12rem]"
+          className="font-unbounded text-6xl font-black tracking-[-0.04em] uppercase sm:text-[8.5rem] lg:text-[12rem]"
           style={{
             WebkitTextStroke: "1.5px rgba(199,216,252,0.22)",
             color: "transparent",
