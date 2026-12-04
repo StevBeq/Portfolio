@@ -212,6 +212,7 @@ export const STEVBEQ_TECH_STACK = {
     "PHP",
     "Laravel",
     "Python",
+    "Rust",
     "REST APIs",
     "PostgreSQL",
     "MySQL",
@@ -219,6 +220,7 @@ export const STEVBEQ_TECH_STACK = {
     "Firebase",
   ],
   infraAndWeb3: [
+    "Docker",
     "Git & GitHub",
     "Vercel",
     "NEAR Testnet / MPC",

@@ -12,9 +12,9 @@ import { STEVBEQ_PROFILE } from "@/data/stevbeq";
 import { usePortfolioLayer } from "@/components/providers/SmoothScrollProvider";
 import {
   HeroInkExplosionCanvas,
-  type AstrolabeActiveLinksState,
-  type AstrolabeHoverState,
-  type AstrolabePulseState,
+  type ConstellationHoverState,
+  type ConstellationPulseState,
+  type PointerParallaxState,
   type IntroCinemaState,
 } from "@/components/canvas/HeroInkExplosionCanvas";
 import {
@@ -28,17 +28,19 @@ import {
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
+const WAYPOINT_TIMES = [0.33, 0.62, 0.92, 1.21] as const;
+const EXIT_TO_HERO_T = 0;
+const EXIT_TO_SCENE3_T = 1.66;
+
 function computePillarProgress(t: number): number {
   const seg = (start: number, end: number) => {
     const p = clamp01((t - start) / (end - start));
     return p * p * (3 - 2 * p);
   };
-  if (t <= 0.42) return 0;
-  if (t < 0.54) return seg(0.42, 0.54);
-  if (t <= 0.7) return 1;
-  if (t < 0.82) return 1 + seg(0.7, 0.82);
-  if (t <= 0.98) return 2;
-  if (t < 1.1) return 2 + seg(0.98, 1.1);
+  if (t <= WAYPOINT_TIMES[0]) return 0;
+  if (t < WAYPOINT_TIMES[1]) return seg(WAYPOINT_TIMES[0], WAYPOINT_TIMES[1]);
+  if (t < WAYPOINT_TIMES[2]) return 1 + seg(WAYPOINT_TIMES[1], WAYPOINT_TIMES[2]);
+  if (t < WAYPOINT_TIMES[3]) return 2 + seg(WAYPOINT_TIMES[2], WAYPOINT_TIMES[3]);
   return 3;
 }
 
@@ -87,7 +89,6 @@ function buildNarrativeTokens(): NarrativeToken[] {
 }
 
 const TOTAL_TL = 3.48;
-const PILLAR_JUMP_TIMES = [0.33, 0.62, 0.9, 1.19] as const;
 
 export function HeroOpeningSection() {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -97,31 +98,30 @@ export function HeroOpeningSection() {
   const monogramZoomRef = useRef<HTMLDivElement | null>(null);
   const lightStageRef = useRef<HTMLDivElement | null>(null);
 
-  // Zero-rerender mutable refs driving 60fps opening space cinema, 3D Astrolabe & ASCII swarm
+  // Zero-rerender mutable refs driving 60fps opening space cinema, 4-sector constellations & ASCII swarm
   const introCinemaRef = useRef<IntroCinemaState>({
     progress: hasCompletedOpeningLoader ? 1 : 0,
     detonateTick: 0,
   });
   const cosmosStageRef = useRef<number>(0);
   const cosmosExitRef = useRef<number>(0);
-  const astrolabeFormRef = useRef<number>(0);
-  const astrolabePillarRef = useRef<number>(0);
-  const astrolabeBurstRef = useRef<number>(0);
-  const astrolabeSpinRef = useRef<number>(0);
-  const astrolabeHoverRef = useRef<AstrolabeHoverState>({
+  const sectorBlendRef = useRef<number>(0);
+  const sectorPillarRef = useRef<number>(0);
+  const sectorBurstRef = useRef<number>(0);
+  const constellationHoverRef = useRef<ConstellationHoverState>({
     active: false,
-    x: 0,
-    y: 0,
+    sectorIdx: 0,
+    starIdx: -1,
     color: "#2F6BF2",
   });
-  const astrolabePulseRef = useRef<AstrolabePulseState>({
+  const constellationPulseRef = useRef<ConstellationPulseState>({
     tick: 0,
     x: 0,
     y: 0,
   });
-  const astrolabeLinksRef = useRef<AstrolabeActiveLinksState>({
-    active: false,
-    nodes: [],
+  const pointerParallaxRef = useRef<PointerParallaxState>({
+    x: 0,
+    y: 0,
   });
   const portraitAssemblyRef = useRef<number>(0);
   const portraitShiftRef = useRef<number>(0);
@@ -136,9 +136,371 @@ export function HeroOpeningSection() {
   const [wibTime, setWibTime] = useState("12:00:00");
 
   const narrativeTokens = useMemo(() => buildNarrativeTokens(), []);
-  const { scrollToSection, scrollToPosition } = usePortfolioLayer();
+  const { activeLayer, isEnteringLayer2, scrollToSection, scrollToPosition, setScrollLocked } =
+    usePortfolioLayer();
 
-  // Warm up ASCII portrait sampling during idle time after opening completes (or immediately on scroll)
+  // Synced state/callback refs for capture-phase listeners & ScrollTrigger callbacks
+  const preloaderDoneRef = useRef(preloaderDone);
+  preloaderDoneRef.current = preloaderDone;
+  const activeLayerRef = useRef(activeLayer);
+  activeLayerRef.current = activeLayer;
+  const isEnteringLayer2Ref = useRef(isEnteringLayer2);
+  isEnteringLayer2Ref.current = isEnteringLayer2;
+  const scrollToPositionRef = useRef(scrollToPosition);
+  scrollToPositionRef.current = scrollToPosition;
+  const setScrollLockedRef = useRef(setScrollLocked);
+  setScrollLockedRef.current = setScrollLocked;
+
+  const flightTweenRef = useRef<gsap.core.Tween | null>(null);
+  const prevTimelineTRef = useRef<number>(0);
+  const waypointLockRef = useRef({
+    engaged: false,
+    index: 0,
+    isAnimating: false,
+    cooldownUntil: 0,
+    justFinishedFlight: false,
+    lastWheelTime: 0,
+    lastWheelAbsDelta: 0,
+    lastDir: 0,
+    accumDelta: 0,
+    bypassUntil: 0,
+  });
+
+  const flyToWaypointRef = useRef<(targetIdx: number, customDuration?: number) => void>(() => {});
+  const exitToBoundaryRef = useRef<
+    (targetT: number, pinnedProg: number, durationSec: number) => void
+  >(() => {});
+  const stepWaypointRef = useRef<(dir: 1 | -1) => void>(() => {});
+
+  const getJourneyST = () => ScrollTrigger.getById("hero-journey");
+  const tToScrollY = (st: ScrollTrigger, t: number) =>
+    st.start + (st.end - st.start) * (t / TOTAL_TL);
+
+  flyToWaypointRef.current = (targetIdx: number, customDuration?: number) => {
+    const idx = Math.max(0, Math.min(3, targetIdx));
+    const st = getJourneyST();
+    if (!st) return;
+
+    flightTweenRef.current?.kill();
+    const lock = waypointLockRef.current;
+    lock.engaged = true;
+    lock.index = idx;
+    lock.isAnimating = true;
+    lock.accumDelta = 0;
+    setScrollLockedRef.current(true);
+
+    const startT = st.progress * TOTAL_TL;
+    const startProg = sectorPillarRef.current;
+    const targetT = WAYPOINT_TIMES[idx];
+    const stepDist = Math.max(1, Math.abs(idx - Math.round(startProg)));
+    const duration = prefersReducedMotion()
+      ? 0.01
+      : (customDuration ?? 0.88 + (stepDist - 1) * 0.16);
+
+    const proxy = { prog: startProg, t: startT };
+    flightTweenRef.current = gsap.to(proxy, {
+      prog: idx,
+      t: targetT,
+      duration,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        sectorPillarRef.current = proxy.prog;
+        const rounded = Math.round(proxy.prog);
+        setActivePillar((prev) => (prev === rounded ? prev : rounded));
+        scrollToPositionRef.current(tToScrollY(st, proxy.t), {
+          immediate: true,
+          force: true,
+        });
+      },
+      onComplete: () => {
+        sectorPillarRef.current = idx;
+        setActivePillar(idx);
+        scrollToPositionRef.current(tToScrollY(st, targetT), {
+          immediate: true,
+          force: true,
+        });
+        lock.isAnimating = false;
+        lock.justFinishedFlight = true;
+        lock.cooldownUntil = performance.now() + 220;
+        flightTweenRef.current = null;
+      },
+    });
+  };
+
+  exitToBoundaryRef.current = (targetT: number, pinnedProg: number, durationSec: number) => {
+    const st = getJourneyST();
+    if (!st) return;
+
+    flightTweenRef.current?.kill();
+    const lock = waypointLockRef.current;
+    lock.engaged = true;
+    lock.isAnimating = true;
+    lock.accumDelta = 0;
+    setScrollLockedRef.current(true);
+
+    const proxy = { t: st.progress * TOTAL_TL };
+    const duration = prefersReducedMotion() ? 0.01 : durationSec;
+
+    flightTweenRef.current = gsap.to(proxy, {
+      t: targetT,
+      duration,
+      ease: "power2.inOut",
+      onUpdate: () => {
+        sectorPillarRef.current = pinnedProg;
+        scrollToPositionRef.current(tToScrollY(st, proxy.t), {
+          immediate: true,
+          force: true,
+        });
+      },
+      onComplete: () => {
+        sectorPillarRef.current = pinnedProg;
+        scrollToPositionRef.current(tToScrollY(st, targetT), {
+          immediate: true,
+          force: true,
+        });
+        lock.engaged = false;
+        lock.isAnimating = false;
+        lock.justFinishedFlight = true;
+        lock.cooldownUntil = performance.now() + 260;
+        lock.bypassUntil = performance.now() + 340;
+        flightTweenRef.current = null;
+        setScrollLockedRef.current(false);
+      },
+    });
+  };
+
+  stepWaypointRef.current = (dir: 1 | -1) => {
+    const lock = waypointLockRef.current;
+    if (lock.isAnimating) return;
+
+    const st = getJourneyST();
+    if (!st) return;
+
+    const t = st.progress * TOTAL_TL;
+    if (!lock.engaged) {
+      if (dir === 1 && t <= 0.24) {
+        flyToWaypointRef.current(0, 0.9);
+      } else if (dir === -1 && t >= 1.22 && t <= 1.32) {
+        flyToWaypointRef.current(3, 0.65);
+      }
+      return;
+    }
+
+    if (dir === 1) {
+      if (lock.index < 3) {
+        flyToWaypointRef.current(lock.index + 1);
+      } else {
+        exitToBoundaryRef.current(EXIT_TO_SCENE3_T, 3, 0.96);
+      }
+    } else if (lock.index > 0) {
+      flyToWaypointRef.current(lock.index - 1);
+    } else {
+      exitToBoundaryRef.current(EXIT_TO_HERO_T, 0, 0.86);
+    }
+  };
+
+  // Clear active flight/lock immediately when entering Layer 2 or curtain transition
+  useEffect(() => {
+    if (activeLayer !== "layer1" || isEnteringLayer2) {
+      flightTweenRef.current?.kill();
+      flightTweenRef.current = null;
+      waypointLockRef.current.engaged = false;
+      waypointLockRef.current.isAnimating = false;
+    }
+  }, [activeLayer, isEnteringLayer2]);
+
+  // Deterministic step-locked input interception for Scene 2 Galaxy POV Waypoints
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const lock = waypointLockRef.current;
+
+    const isInLockZone = (st: ScrollTrigger, dir: 1 | -1) => {
+      if (window.scrollY > st.end + 2) return false;
+      const t = st.progress * TOTAL_TL;
+      return lock.engaged || lock.isAnimating || (t <= 0.24 && dir === 1);
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      const now = performance.now();
+      if (
+        !preloaderDoneRef.current ||
+        activeLayerRef.current !== "layer1" ||
+        isEnteringLayer2Ref.current ||
+        now < lock.bypassUntil
+      ) {
+        return;
+      }
+
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+      const st = getJourneyST();
+      if (!st) return;
+
+      const rawY = e.deltaY;
+      if (Math.abs(rawY) < 4) {
+        if (lock.engaged || lock.isAnimating) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
+
+      const dir: 1 | -1 = rawY > 0 ? 1 : -1;
+      if (!isInLockZone(st, dir)) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const absDelta = Math.abs(rawY);
+      const dt = now - lock.lastWheelTime;
+
+      if (lock.isAnimating || now < lock.cooldownUntil) {
+        lock.lastWheelTime = now;
+        lock.lastWheelAbsDelta = absDelta;
+        return;
+      }
+
+      if (lock.justFinishedFlight) {
+        const isFreshGesture =
+          dt > 130 ||
+          dir !== lock.lastDir ||
+          (absDelta > lock.lastWheelAbsDelta * 1.45 && absDelta >= 22);
+        if (!isFreshGesture) {
+          lock.lastWheelTime = now;
+          lock.lastWheelAbsDelta = absDelta;
+          return;
+        }
+        lock.justFinishedFlight = false;
+        lock.accumDelta = 0;
+      }
+
+      if (dt > 160 || (lock.accumDelta !== 0 && Math.sign(lock.accumDelta) !== dir)) {
+        lock.accumDelta = 0;
+      }
+
+      lock.accumDelta += rawY;
+      lock.lastWheelTime = now;
+      lock.lastWheelAbsDelta = absDelta;
+
+      if (Math.abs(lock.accumDelta) >= 20) {
+        lock.accumDelta = 0;
+        lock.lastDir = dir;
+        stepWaypointRef.current(dir);
+      }
+    };
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchFired = false;
+    let touchSkip = false;
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      touchSkip = Boolean(target?.closest(".overflow-x-auto"));
+      touchFired = false;
+      const t0 = e.touches[0];
+      if (t0) {
+        touchStartX = t0.clientX;
+        touchStartY = t0.clientY;
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (
+        touchSkip ||
+        !preloaderDoneRef.current ||
+        activeLayerRef.current !== "layer1" ||
+        isEnteringLayer2Ref.current ||
+        performance.now() < lock.bypassUntil
+      ) {
+        return;
+      }
+
+      const t0 = e.touches[0];
+      if (!t0) return;
+
+      const dy = touchStartY - t0.clientY;
+      const dx = touchStartX - t0.clientX;
+      if (Math.abs(dy) <= Math.abs(dx) || Math.abs(dy) <= 8) return;
+
+      const st = getJourneyST();
+      if (!st) return;
+
+      const dir: 1 | -1 = dy > 0 ? 1 : -1;
+      if (!isInLockZone(st, dir)) return;
+
+      e.preventDefault();
+      if (!touchFired && Math.abs(dy) >= 42) {
+        touchFired = true;
+        stepWaypointRef.current(dir);
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchFired = false;
+      touchSkip = false;
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        !preloaderDoneRef.current ||
+        activeLayerRef.current !== "layer1" ||
+        isEnteringLayer2Ref.current ||
+        performance.now() < lock.bypassUntil
+      ) {
+        return;
+      }
+
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.tagName === "SELECT" ||
+          activeEl.isContentEditable)
+      ) {
+        return;
+      }
+
+      let dir: 1 | -1 | 0 = 0;
+      if (e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) {
+        dir = 1;
+      } else if (e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) {
+        dir = -1;
+      }
+      if (dir === 0) return;
+
+      const st = getJourneyST();
+      if (!st || !isInLockZone(st, dir)) return;
+
+      e.preventDefault();
+      stepWaypointRef.current(dir);
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true, capture: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true, capture: true });
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+
+    return () => {
+      window.removeEventListener("wheel", onWheel, true);
+      window.removeEventListener("touchstart", onTouchStart, true);
+      window.removeEventListener("touchmove", onTouchMove, true);
+      window.removeEventListener("touchend", onTouchEnd, true);
+      window.removeEventListener("touchcancel", onTouchEnd, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      flightTweenRef.current?.kill();
+      flightTweenRef.current = null;
+      lock.engaged = false;
+      lock.isAnimating = false;
+      setScrollLockedRef.current(false);
+    };
+  }, []);
+
+  // Warm up ASCII portrait sampling late during idle (or when approaching Sector 03/04) so Hero/Sector 01-02 panning stays zero-jank
   useEffect(() => {
     if (!preloaderDone || portraitReady || typeof window === "undefined") return;
     const win = window as Window & {
@@ -146,10 +508,10 @@ export function HeroOpeningSection() {
       cancelIdleCallback?: (id: number) => void;
     };
     if (win.requestIdleCallback) {
-      const idleId = win.requestIdleCallback(() => setPortraitReady(true), { timeout: 1500 });
+      const idleId = win.requestIdleCallback(() => setPortraitReady(true), { timeout: 4000 });
       return () => win.cancelIdleCallback?.(idleId);
     }
-    const timer = setTimeout(() => setPortraitReady(true), 700);
+    const timer = setTimeout(() => setPortraitReady(true), 3000);
     return () => clearTimeout(timer);
   }, [preloaderDone, portraitReady]);
 
@@ -372,8 +734,8 @@ export function HeroOpeningSection() {
             perfTargets.forEach((el) => el.classList.toggle("is-animating", self.isActive));
             if (!self.isActive) {
               setSwarmActive(false);
-              astrolabeHoverRef.current.active = false;
-              astrolabeLinksRef.current.active = false;
+              constellationHoverRef.current.active = false;
+              constellationHoverRef.current.starIdx = -1;
             }
           },
           onUpdate: (self) => {
@@ -392,34 +754,68 @@ export function HeroOpeningSection() {
             }
             cosmosStageRef.current = nextStage;
 
-            // 3D Cosmic Astrolabe morph (0.08..0.26 form, 0.26..1.28 hold, 1.28..1.50 dissolve into meteors)
-            let nextAstroForm = 0;
-            if (t >= 0.08 && t < 0.26) {
-              nextAstroForm = clamp01((t - 0.08) / 0.18);
-            } else if (t >= 0.26 && t <= 1.28) {
-              nextAstroForm = 1;
-            } else if (t > 1.28 && t <= 1.5) {
-              nextAstroForm = 1 - clamp01((t - 1.28) / 0.22);
+            // Scene 2 Constellation Sectors blend (0.08..0.24 zoom in, 0.24..1.28 pan, 1.28..1.48 dissolve out)
+            let nextBlend = 0;
+            if (t >= 0.08 && t < 0.24) {
+              nextBlend = clamp01((t - 0.08) / 0.16);
+            } else if (t >= 0.24 && t <= 1.28) {
+              nextBlend = 1;
+            } else if (t > 1.28 && t <= 1.48) {
+              nextBlend = 1 - clamp01((t - 1.28) / 0.2);
             }
-            astrolabeFormRef.current = nextAstroForm;
-            astrolabeBurstRef.current = Math.sin(clamp01((t - 1.26) / 0.24) * Math.PI);
+            sectorBlendRef.current = nextBlend;
+            sectorBurstRef.current = t > 1.28 ? clamp01((t - 1.28) / 0.22) : 0;
 
-            if (t < 0.14 || t > 1.26) {
-              astrolabeHoverRef.current.active = false;
-              astrolabeLinksRef.current.active = false;
+            if (t < 0.14 || t > 1.28) {
+              constellationHoverRef.current.active = false;
+              constellationHoverRef.current.starIdx = -1;
             }
 
-            const nextPillarProg = computePillarProgress(t);
-            astrolabePillarRef.current = nextPillarProg;
-            const roundedPillar = Math.round(nextPillarProg);
-            setActivePillar((prev) => (prev === roundedPillar ? prev : roundedPillar));
+            const prevT = prevTimelineTRef.current;
+            prevTimelineTRef.current = t;
+            const lock = waypointLockRef.current;
+
+            if (lock.isAnimating) {
+              // Locked flight tween owns sectorPillarRef and activePillar 1:1
+            } else if (lock.engaged) {
+              // Allow manual scrollbar drags far outside Scene 2 to release the waypoint lock
+              if (t > 1.3 || t < 0.02) {
+                lock.engaged = false;
+                setScrollLockedRef.current(false);
+                const nextPillarProg = computePillarProgress(t);
+                sectorPillarRef.current = nextPillarProg;
+                const roundedPillar = Math.round(nextPillarProg);
+                setActivePillar((prev) => (prev === roundedPillar ? prev : roundedPillar));
+              } else {
+                sectorPillarRef.current = lock.index;
+                setActivePillar((prev) => (prev === lock.index ? prev : lock.index));
+              }
+            } else {
+              const nextPillarProg = computePillarProgress(t);
+              sectorPillarRef.current = nextPillarProg;
+              const roundedPillar = Math.round(nextPillarProg);
+              setActivePillar((prev) => (prev === roundedPillar ? prev : roundedPillar));
+
+              // Continuous boundary catch when entering Scene 2 via smooth scroll
+              if (
+                preloaderDoneRef.current &&
+                performance.now() >= lock.bypassUntil &&
+                Math.abs(t - prevT) < 0.45
+              ) {
+                if (prevT < 0.22 && t >= 0.22) {
+                  flyToWaypointRef.current(0, 0.72);
+                } else if (prevT > 1.26 && t <= 1.26) {
+                  flyToWaypointRef.current(3, 0.72);
+                }
+              }
+            }
 
             // Fullscreen ASCII Swarm active between Scene 2->3 unravel (1.26) and SB takeover (2.98)
             const inSwarm = t >= 1.26 && t <= 2.98;
             setSwarmActive((prev) => (prev === inSwarm ? prev : inSwarm));
 
-            // Astrolabe Orrery -> Face Fullscreen Magnetic Vortex Gather (1.30 -> 1.60)
-            if (t >= 0.35) {
+            // Sector 04 Constellation -> Face Fullscreen Magnetic Vortex Gather (1.30 -> 1.60)
+            if (t >= 0.92) {
               setPortraitReady((prev) => (prev ? prev : true));
             }
             portraitAssemblyRef.current = lowEnd ? 1 : clamp01((t - 1.3) / 0.3);
@@ -523,14 +919,8 @@ export function HeroOpeningSection() {
           { pointerEvents: "auto", duration: 0.01 },
           0.16
         )
-        .fromTo(
-          ".tech-card-converge",
-          { opacity: 0, scale: 0.84 },
-          { opacity: 1, scale: 1, stagger: 0.008, duration: 0.13, ease: "liquidRise" },
-          0.16
-        )
 
-        /* -------- PHASE 2 (1.26 -> 1.44): ASTROLABE BURST + ORBITAL DISSOLVE -> PORTRAIT SWARM -------- */
+        /* -------- PHASE 2 (1.26 -> 1.44): CONSTELLATION DISSOLVE -> PORTRAIT SWARM -------- */
         .fromTo(
           ".scene3-fullscreen-swarm",
           { opacity: 0 },
@@ -551,17 +941,6 @@ export function HeroOpeningSection() {
           ".orrery-stage",
           { pointerEvents: "none", duration: 0.01 },
           1.26
-        )
-        .to(
-          ".tech-card-converge",
-          {
-            scale: 1.14,
-            opacity: 0,
-            stagger: 0.006,
-            duration: 0.11,
-            ease: "liquidFlow",
-          },
-          1.28
         )
         .to(
           ".tech-cards-stage",
@@ -735,14 +1114,33 @@ export function HeroOpeningSection() {
   );
 
   const scrollToJourneyStage = (fraction: number) => {
-    const st = ScrollTrigger.getById("hero-journey");
+    const st = getJourneyST();
     if (!st) return;
-    scrollToPosition(st.start + (st.end - st.start) * fraction);
+    flightTweenRef.current?.kill();
+    flightTweenRef.current = null;
+    const lock = waypointLockRef.current;
+    lock.engaged = false;
+    lock.isAnimating = false;
+    lock.accumDelta = 0;
+    lock.bypassUntil = performance.now() + 2000;
+    setScrollLockedRef.current(false);
+    scrollToPositionRef.current(st.start + (st.end - st.start) * fraction, { force: true });
+  };
+
+  const handleJumpToSection = (selector: string) => {
+    flightTweenRef.current?.kill();
+    flightTweenRef.current = null;
+    const lock = waypointLockRef.current;
+    lock.engaged = false;
+    lock.isAnimating = false;
+    lock.accumDelta = 0;
+    lock.bypassUntil = performance.now() + 2000;
+    setScrollLockedRef.current(false);
+    scrollToSection(selector);
   };
 
   const handleSelectPillar = (index: number) => {
-    const targetTime = PILLAR_JUMP_TIMES[index] ?? PILLAR_JUMP_TIMES[0];
-    scrollToJourneyStage(targetTime / TOTAL_TL);
+    flyToWaypointRef.current(index);
   };
 
   return (
@@ -812,20 +1210,19 @@ export function HeroOpeningSection() {
         }}
       />
 
-      {/* ================= SHARED 3-POV UNIVERSE + OPENING FILM + 3D ASTROLABE ================= */}
+      {/* ================= SHARED 3-POV UNIVERSE + OPENING FILM + 4 CONSTELLATION SECTORS ================= */}
       <HeroInkExplosionCanvas
         active={true}
         paused={heroCosmosPaused}
         introCinemaRef={introCinemaRef}
         cosmosStageRef={cosmosStageRef}
         cosmosExitRef={cosmosExitRef}
-        astrolabeFormRef={astrolabeFormRef}
-        astrolabePillarRef={astrolabePillarRef}
-        astrolabeBurstRef={astrolabeBurstRef}
-        astrolabeSpinRef={astrolabeSpinRef}
-        astrolabeHoverRef={astrolabeHoverRef}
-        astrolabePulseRef={astrolabePulseRef}
-        astrolabeLinksRef={astrolabeLinksRef}
+        sectorBlendRef={sectorBlendRef}
+        sectorPillarRef={sectorPillarRef}
+        sectorBurstRef={sectorBurstRef}
+        constellationHoverRef={constellationHoverRef}
+        constellationPulseRef={constellationPulseRef}
+        pointerParallaxRef={pointerParallaxRef}
         className="z-10"
       />
 
@@ -854,7 +1251,7 @@ export function HeroOpeningSection() {
             <nav className="flex items-center gap-5 sm:gap-7">
               <button
                 type="button"
-                onClick={() => scrollToJourneyStage(0.33 / TOTAL_TL)}
+                onClick={() => handleSelectPillar(0)}
                 className="transition hover:text-white cursor-pointer"
               >
                 STACK
@@ -868,7 +1265,7 @@ export function HeroOpeningSection() {
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection("#selected-projects")}
+                onClick={() => handleJumpToSection("#selected-projects")}
                 className="transition hover:text-white cursor-pointer"
               >
                 WORK
@@ -911,25 +1308,18 @@ export function HeroOpeningSection() {
 
         {/* Clean Professional Bottom Telemetry */}
         <div className={`hero-chrome-enter shrink-0 ${preloaderDone ? "" : "opacity-0"}`}>
-          <footer className="hero-bottom-footer relative z-20 mx-auto grid h-14 w-full max-w-7xl grid-cols-2 items-center gap-3 border-t border-white/10 font-mono text-[10px] text-white/50 sm:grid-cols-3 sm:text-[11px]">
+          <footer className="hero-bottom-footer relative z-20 mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-3 border-t border-white/10 font-mono text-[10px] text-white/50 sm:text-[11px]">
             <div className="truncate">
               <span className="text-white/75">YOGYAKARTA · WIB {wibTime}</span>
             </div>
-            <div className="hidden items-center justify-center gap-2 text-white/45 sm:flex">
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: "var(--thread)" }}
-              />
-              <span className="tracking-[0.22em] uppercase">FULLSTACK WEB &amp; MOBILE</span>
-            </div>
-            <div className="text-right">
+            <div className="shrink-0 text-right">
               <span className="tracking-[0.2em] text-[#C7D8FC] uppercase">SCROLL ↓</span>
             </div>
           </footer>
         </div>
       </div>
 
-      {/* ================= SCENE 2: SCROLL-LOCKED 4-PILLAR CAPABILITIES + 3D COSMIC ASTROLABE ================= */}
+      {/* ================= SCENE 2: SCROLL-LOCKED 4-SECTOR CONSTELLATION CAPABILITIES ================= */}
       <div className="scene2-chrome pointer-events-none absolute top-4 inset-x-0 z-20 mx-auto flex h-14 max-w-7xl items-center justify-between border-b border-white/10 px-6 font-mono text-[11px] tracking-widest text-white/50 uppercase opacity-0 sm:px-10">
         <span>CAPABILITIES</span>
         <span className="text-[#9DB8FB]">
@@ -940,12 +1330,12 @@ export function HeroOpeningSection() {
 
       <FluidTechStackLayer
         activePillar={activePillar}
-        pillarProgressRef={astrolabePillarRef}
-        astrolabeFormRef={astrolabeFormRef}
-        astrolabeSpinRef={astrolabeSpinRef}
-        astrolabeHoverRef={astrolabeHoverRef}
-        astrolabePulseRef={astrolabePulseRef}
-        astrolabeLinksRef={astrolabeLinksRef}
+        pillarProgressRef={sectorPillarRef}
+        sectorBlendRef={sectorBlendRef}
+        sectorBurstRef={sectorBurstRef}
+        constellationHoverRef={constellationHoverRef}
+        constellationPulseRef={constellationPulseRef}
+        pointerParallaxRef={pointerParallaxRef}
         onSelectPillar={handleSelectPillar}
       />
 
@@ -1017,10 +1407,6 @@ export function HeroOpeningSection() {
       {/* Beat C: Side-by-Side Right-Half Per-Character White Illumination Narrative */}
       <div className="scene3-narrative-wrap pointer-events-none absolute inset-0 z-30 mx-auto flex max-w-7xl items-end justify-center px-6 pb-24 opacity-0 md:items-center md:justify-end md:px-10 md:pb-0">
         <div className="w-full max-w-lg border-l-2 border-[#2F6BF2]/45 pl-4 text-left md:w-[50%] md:pl-7 lg:w-[48%]">
-          <p className="mb-3 font-mono text-[10px] font-semibold tracking-[0.22em] text-[#9DB8FB] uppercase">
-            03 / STEVEN ARNALDO · PROFILE
-          </p>
-
           <p className="font-display text-xl font-bold leading-[1.32] tracking-tight sm:text-2xl lg:text-[1.95rem] xl:text-[2.15rem]">
             {narrativeTokens.map((tok) =>
               tok.kind === "space" ? (
@@ -1183,7 +1569,7 @@ export function HeroOpeningSection() {
         <div className="portal-drift-fg relative z-30 mx-auto my-auto flex max-w-4xl flex-col items-center px-4 text-center">
           <div className="portal-reveal-line inline-flex items-center gap-2 rounded-full border border-[#10131A]/[0.08] bg-white/85 px-4 py-1.5 font-mono text-[11px] font-semibold tracking-[0.22em] text-[#10131A]/75 uppercase shadow-[0_8px_24px_rgba(47,107,242,0.08)] backdrop-blur-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-[#2F6BF2]" />
-            <span>SELECTED ARCHIVE · 04 BUILDS</span>
+            <span>04 BUILDS</span>
           </div>
 
           <h3 className="mt-6 flex flex-col items-center leading-[0.94] tracking-tight text-[#10131A]">
@@ -1205,9 +1591,6 @@ export function HeroOpeningSection() {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-            <span className="portal-editorial-meta rounded-full border border-[#10131A]/[0.08] bg-white px-4 py-1.5 font-mono text-[11px] font-bold tracking-wider text-[#10131A] uppercase shadow-[0_8px_24px_rgba(47,107,242,0.08)]">
-              04 FEATURED BUILDS
-            </span>
             <span className="portal-editorial-meta rounded-full border border-[#2F6BF2]/25 bg-[#C7D8FC]/40 px-4 py-1.5 font-mono text-[11px] font-bold tracking-wider text-[#2F6BF2] uppercase">
               WEB 16:9 · MOBILE DUAL-VIEW
             </span>

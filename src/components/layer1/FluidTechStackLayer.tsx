@@ -7,11 +7,13 @@ import {
   TechStackLogo,
   type TechStackCardMeta,
 } from "@/components/ui/TechStackIcons";
-import type {
-  AstrolabeActiveLinksState,
-  AstrolabeHoverState,
-  AstrolabeLinkNode,
-  AstrolabePulseState,
+import {
+  CONSTELLATION_SECTORS,
+  projectConstellationStarInto,
+  type ConstellationHoverState,
+  type ConstellationProjOut,
+  type ConstellationPulseState,
+  type PointerParallaxState,
 } from "@/components/canvas/HeroInkExplosionCanvas";
 
 export interface CapabilityPillar {
@@ -40,7 +42,7 @@ export const CAPABILITY_PILLARS: CapabilityPillar[] = [
     id: "web",
     index: "01",
     eyebrow: "WEB PLATFORMS",
-    pillLabel: "01 Web",
+    pillLabel: "Web",
     titleBold: "Web",
     titleItalic: "Development",
     summary:
@@ -57,7 +59,7 @@ export const CAPABILITY_PILLARS: CapabilityPillar[] = [
     id: "mobile",
     index: "02",
     eyebrow: "MOBILE ENGINEERING",
-    pillLabel: "02 Mobile",
+    pillLabel: "Mobile",
     titleBold: "Mobile",
     titleItalic: "Apps",
     summary:
@@ -74,33 +76,33 @@ export const CAPABILITY_PILLARS: CapabilityPillar[] = [
     id: "backend",
     index: "03",
     eyebrow: "BACKEND & APIS",
-    pillLabel: "03 Backend",
+    pillLabel: "Backend",
     titleBold: "Backend",
     titleItalic: "& APIs",
     summary:
-      "Pragmatic RESTful services, role-based operational workflows, and structured enterprise automation.",
-    primaryIds: ["laravel", "php"],
-    satelliteIds: ["python", "git"],
+      "Pragmatic RESTful services, systems-grade Rust modules, and structured enterprise automation.",
+    primaryIds: ["laravel", "rust"],
+    satelliteIds: ["php", "python", "git"],
     principles: [
       "Clean MVC service boundaries & validated JSON contracts",
-      "Role-based access workflows tailored for clinical/enterprise ops",
-      "Reproducible Git workflows, scripting & Vercel delivery",
+      "Memory-safe Rust tooling & high-throughput CLI workflows",
+      "Role-based access & reproducible Git release pipelines",
     ],
   },
   {
     id: "database",
     index: "04",
     eyebrow: "DATABASE & CLOUD",
-    pillLabel: "04 Data",
+    pillLabel: "Data",
     titleBold: "Database",
     titleItalic: "& Cloud",
     summary:
-      "Normalized relational schemas, indexed SQL pipelines, and managed auth/storage powering every release.",
-    primaryIds: ["postgresql", "supabase"],
-    satelliteIds: ["mysql", "firebase"],
+      "Normalized relational schemas, containerized Docker runtimes, and managed Postgres/cloud infrastructure.",
+    primaryIds: ["postgresql", "docker"],
+    satelliteIds: ["supabase", "mysql", "firebase"],
     principles: [
       "Third-normal-form relational modeling before writing endpoints",
-      "Targeted SQL indexing & low-latency relational joins",
+      "Reproducible Docker containers across dev & staging targets",
       "Managed Postgres auth, storage buckets & push pipelines",
     ],
   },
@@ -235,90 +237,80 @@ export const TECH_INSPECTOR_DATA: Record<string, TechInspectorMeta> = {
     projectContext: "PT. Indo Techno Medic Case Study",
     accent: "#F29111",
   },
+  rust: {
+    pillarIndex: 2,
+    role: "Systems & CLI Engine",
+    detail:
+      "Memory-safe high-throughput services, zero-overhead CLI utilities, and predictable systems performance.",
+    projectContext: "StevBeq Lab & Tooling",
+    accent: "#EA580C",
+  },
+  docker: {
+    pillarIndex: 3,
+    role: "Containerized Runtime",
+    detail:
+      "Reproducible multi-service dev containers, isolated Postgres instances, and consistent staging builds.",
+    projectContext: "Backend Services · StevBeq Lab",
+    accent: "#2496ED",
+  },
 };
 
-// Outer 10 + Inner 6 elliptical points centered on right Astrolabe (0.69, 0.50) for Section 2 -> 3 shatter origin
+// Right-sky origins centered on Sector 04 (Database & Cloud) for Scene 2 -> 3 ASCII scatter
 export const ORBITAL_STACK_ORIGINS: ReadonlyArray<readonly [number, number]> = [
-  ...Array.from({ length: 10 }, (_, idx) => {
-    const a = (idx / 10) * Math.PI * 2 - Math.PI * 0.4;
-    return [
-      Number((0.69 + Math.cos(a) * 0.19).toFixed(3)),
-      Number((0.5 + Math.sin(a) * 0.31).toFixed(3)),
-    ] as const;
-  }),
-  ...Array.from({ length: 6 }, (_, idx) => {
-    const a = (idx / 6) * Math.PI * 2 + 0.35;
-    return [
-      Number((0.69 + Math.cos(a) * 0.118).toFixed(3)),
-      Number((0.5 + Math.sin(a) * 0.192).toFixed(3)),
-    ] as const;
-  }),
+  [0.614, 0.377],
+  [0.77, 0.388],
+  [0.556, 0.578],
+  [0.686, 0.679],
+  [0.824, 0.59],
+  [0.54, 0.24],
+  [0.7, 0.22],
+  [0.85, 0.3],
+  [0.88, 0.52],
+  [0.84, 0.76],
+  [0.68, 0.8],
+  [0.52, 0.74],
+  [0.49, 0.48],
+  [0.65, 0.52],
+  [0.74, 0.28],
+  [0.61, 0.72],
+  [0.57, 0.34],
+  [0.84, 0.46],
 ];
 
 const TECH_BY_ID: Record<string, TechStackCardMeta> = Object.fromEntries(
   TECH_STACK_CARDS.map((card) => [card.id, card])
 );
 
-const SATELLITE_SLOTS: Record<string, { shell: "outer" | "inner"; angleDeg: number }> = {
-  typescript: { shell: "outer", angleDeg: 18 },
-  firebase: { shell: "outer", angleDeg: -18 },
-  supabase: { shell: "outer", angleDeg: 126 },
-  react: { shell: "outer", angleDeg: 234 },
-  nextjs: { shell: "outer", angleDeg: 162 },
-  flutter: { shell: "outer", angleDeg: 198 },
-  vite: { shell: "outer", angleDeg: -54 },
-  postgresql: { shell: "outer", angleDeg: 90 },
-  vue: { shell: "outer", angleDeg: -90 },
-  laravel: { shell: "outer", angleDeg: 54 },
-  mysql: { shell: "inner", angleDeg: 180 },
-  php: { shell: "inner", angleDeg: -60 },
-  tailwind: { shell: "inner", angleDeg: 120 },
-  python: { shell: "inner", angleDeg: 0 },
-  git: { shell: "inner", angleDeg: 240 },
-  dart: { shell: "inner", angleDeg: 60 },
-};
-
-const PILLAR_PRIMARY_SETS = CAPABILITY_PILLARS.map((p) => new Set(p.primaryIds));
 const PILLAR_MEMBER_SETS = CAPABILITY_PILLARS.map(
   (p) => new Set([...p.primaryIds, ...p.satelliteIds])
 );
 
-const SHELL_PRESETS: ReadonlyArray<{
-  outerPitch: number;
-  outerRoll: number;
-  innerPitch: number;
-  innerRoll: number;
-}> = [
-  { outerPitch: 0.38, outerRoll: -0.18, innerPitch: -0.24, innerRoll: 0.26 },
-  { outerPitch: 0.16, outerRoll: 1.42, innerPitch: 0.2, innerRoll: -1.26 },
-  { outerPitch: 0.72, outerRoll: 0.0, innerPitch: 0.72, innerRoll: 1.05 },
-  { outerPitch: 1.16, outerRoll: 0.0, innerPitch: 1.16, innerRoll: 0.0 },
-];
-
 interface FluidTechStackLayerProps {
   activePillar: number;
   pillarProgressRef: React.RefObject<number>;
-  astrolabeFormRef: React.RefObject<number>;
-  astrolabeSpinRef: React.RefObject<number>;
-  astrolabeHoverRef: React.RefObject<AstrolabeHoverState>;
-  astrolabePulseRef: React.RefObject<AstrolabePulseState>;
-  astrolabeLinksRef: React.RefObject<AstrolabeActiveLinksState>;
+  sectorBlendRef: React.RefObject<number>;
+  sectorBurstRef: React.RefObject<number>;
+  constellationHoverRef: React.RefObject<ConstellationHoverState>;
+  constellationPulseRef: React.RefObject<ConstellationPulseState>;
+  pointerParallaxRef: React.RefObject<PointerParallaxState>;
   onSelectPillar?: (index: number) => void;
 }
 
 export function FluidTechStackLayer({
   activePillar,
   pillarProgressRef,
-  astrolabeFormRef,
-  astrolabeSpinRef,
-  astrolabeHoverRef,
-  astrolabePulseRef,
-  astrolabeLinksRef,
+  sectorBlendRef,
+  sectorBurstRef,
+  constellationHoverRef,
+  constellationPulseRef,
+  pointerParallaxRef,
   onSelectPillar,
 }: FluidTechStackLayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const orreryStageRef = useRef<HTMLDivElement | null>(null);
-  const nodeRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const nodeRefs = useRef<Array<Array<HTMLDivElement | null>>>(
+    CONSTELLATION_SECTORS.map((s) => s.stars.map(() => null))
+  );
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const progressDotRef = useRef<HTMLDivElement | null>(null);
 
@@ -327,13 +319,8 @@ export function FluidTechStackLayer({
 
   const hoveredIdRef = useRef<string | null>(null);
   const pinnedIdRef = useRef<string | null>(null);
-  const isDraggingRef = useRef(false);
-  const dragMovedRef = useRef(false);
-  const dragStartXRef = useRef(0);
-  const lastDragXRef = useRef(0);
-  const spinVelRef = useRef(0);
-  const satScreenCoordsRef = useRef<Array<{ x: number; y: number }>>(
-    TECH_STACK_CARDS.map(() => ({ x: 0, y: 0 }))
+  const starScreenCoordsRef = useRef<Array<Array<{ x: number; y: number }>>>(
+    CONSTELLATION_SECTORS.map((s) => s.stars.map(() => ({ x: 0, y: 0 })))
   );
 
   useEffect(() => {
@@ -352,52 +339,35 @@ export function FluidTechStackLayer({
 
   const pillarTechIds = [...pillar.primaryIds, ...pillar.satelliteIds];
 
-  // Clear pinned selection gently when user scrolls across to a different pillar
+  // Clear pinned selection gently when user scrolls across to a different sector
   useEffect(() => {
     if (pinnedId && !PILLAR_MEMBER_SETS[clampedIdx]?.has(pinnedId)) {
       setPinnedId(null);
     }
   }, [clampedIdx, pinnedId]);
 
-  // Drag-to-spin (optional) & 60fps poised 3D constellation projection synced pixel-for-pixel with HeroInkExplosionCanvas
+  // 60fps Single-Source-of-Truth Constellation DOM projection synced with HeroInkExplosionCanvas
   useEffect(() => {
     const container = containerRef.current;
     const orreryStage = orreryStageRef.current;
     if (!container) return;
 
     const reducedMotion = prefersReducedMotion();
-    const linkNodesPool: AstrolabeLinkNode[] = Array.from({ length: 8 }, () => ({
-      x: 0,
-      y: 0,
-      color: "#9DB8FB",
-      isPrimary: false,
-    }));
-
-    const handleWindowPointerMove = (e: PointerEvent) => {
-      if (!isDraggingRef.current) return;
-      if (Math.abs(e.clientX - dragStartXRef.current) > 5) {
-        dragMovedRef.current = true;
-      }
-      const dx = e.clientX - lastDragXRef.current;
-      lastDragXRef.current = e.clientX;
-      const deltaAngle = dx * 0.0055;
-      if (astrolabeSpinRef.current !== undefined) {
-        astrolabeSpinRef.current += deltaAngle;
-      }
-      spinVelRef.current = deltaAngle;
-    };
-
-    const handleWindowPointerUp = () => {
-      isDraggingRef.current = false;
-      setTimeout(() => {
-        dragMovedRef.current = false;
-      }, 0);
-    };
-
-    window.addEventListener("pointermove", handleWindowPointerMove, { passive: true });
-    window.addEventListener("pointerup", handleWindowPointerUp, { passive: true });
-
     let wasActive = false;
+    let lastProg = -1;
+    const hiddenSectors = [false, false, false, false];
+    const nodeCache = CONSTELLATION_SECTORS.map((s) =>
+      s.stars.map(() => ({
+        vis: "hidden",
+        ptr: "none",
+        op: 0,
+        z: -1,
+        x: -9999,
+        y: -9999,
+        sc: -1,
+      }))
+    );
+    const projScratch: ConstellationProjOut = { x: 0, y: 0, scale: 1, alpha: 1, focus: 0 };
     const metrics = {
       vpW: window.innerWidth,
       vpH: window.innerHeight,
@@ -428,36 +398,58 @@ export function FluidTechStackLayer({
     resizeObserver.observe(container);
     if (orreryStage) resizeObserver.observe(orreryStage);
 
+    const hideSectorNodes = (sIdx: number) => {
+      if (hiddenSectors[sIdx]) return;
+      const list = nodeRefs.current[sIdx];
+      const cacheList = nodeCache[sIdx];
+      if (list) {
+        for (let i = 0; i < list.length; i++) {
+          const el = list[i];
+          const c = cacheList?.[i];
+          if (el && (!c || c.vis !== "hidden" || c.ptr !== "none" || c.op !== 0)) {
+            el.style.visibility = "hidden";
+            el.style.opacity = "0";
+            el.style.pointerEvents = "none";
+            if (c) {
+              c.vis = "hidden";
+              c.ptr = "none";
+              c.op = 0;
+            }
+          }
+        }
+      }
+      hiddenSectors[sIdx] = true;
+    };
+
     const tick = (timeSec: number) => {
-      const isScene2Active = (astrolabeFormRef.current ?? 0) >= 0.32;
+      const rawBlend = Math.max(0, Math.min(1, sectorBlendRef.current ?? 0));
+      const sectorBlend = rawBlend * rawBlend * (3 - 2 * rawBlend);
+      const burstOut = Math.max(0, Math.min(1, sectorBurstRef.current ?? 0));
+      const isScene2Active = sectorBlend >= 0.03 && burstOut < 0.98;
+
       if (!isScene2Active) {
-        wasActive = false;
-        if (astrolabeHoverRef.current?.active) {
-          astrolabeHoverRef.current.active = false;
-        }
-        if (astrolabeLinksRef.current?.active) {
-          astrolabeLinksRef.current.active = false;
-          astrolabeLinksRef.current.nodes = [];
-        }
-        if (hoveredIdRef.current !== null) {
-          hoveredIdRef.current = null;
-          setHoveredId(null);
+        if (wasActive) {
+          wasActive = false;
+          lastProg = -1;
+          for (let sIdx = 0; sIdx < CONSTELLATION_SECTORS.length; sIdx++) {
+            hideSectorNodes(sIdx);
+          }
+          if (constellationHoverRef.current?.active) {
+            constellationHoverRef.current.active = false;
+            constellationHoverRef.current.starIdx = -1;
+          }
+          if (hoveredIdRef.current !== null) {
+            hoveredIdRef.current = null;
+            setHoveredId(null);
+          }
         }
         return;
       }
 
-      // Measure BEFORE any style writes in this tick, only when entering Scene 2 or after resize
+      // Measure BEFORE any style writes in this tick, only on entering Scene 2 or after resize
       if (!wasActive || !metrics.ready) {
         measureMetrics();
         wasActive = true;
-      }
-
-      // Inertia decay from drag-to-spin
-      if (!isDraggingRef.current && Math.abs(spinVelRef.current) > 0.00005) {
-        spinVelRef.current *= 0.94;
-        if (astrolabeSpinRef.current !== undefined) {
-          astrolabeSpinRef.current += spinVelRef.current;
-        }
       }
 
       const prog = Math.max(
@@ -465,139 +457,160 @@ export function FluidTechStackLayer({
         Math.min(CAPABILITY_PILLARS.length - 1, pillarProgressRef.current ?? 0)
       );
 
-      const railFrac = Math.max(0.02, prog / (CAPABILITY_PILLARS.length - 1));
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${railFrac.toFixed(4)})`;
+      if (Math.abs(prog - lastProg) > 0.0005) {
+        lastProg = prog;
+        const railFrac = Math.max(0.02, prog / (CAPABILITY_PILLARS.length - 1));
+        if (progressBarRef.current) {
+          progressBarRef.current.style.transform = `scaleX(${railFrac.toFixed(4)})`;
+        }
+        if (progressDotRef.current) {
+          progressDotRef.current.style.transform = `translate3d(${(
+            (prog / (CAPABILITY_PILLARS.length - 1)) *
+            100
+          ).toFixed(2)}%, 0, 0)`;
+        }
       }
-      if (progressDotRef.current) {
-        progressDotRef.current.style.transform = `translate3d(${(
-          (prog / (CAPABILITY_PILLARS.length - 1)) *
-          100
-        ).toFixed(2)}%, 0, 0)`;
-      }
 
-      if (!orreryStage || metrics.vpW < 768) return;
-
-      const vpW = metrics.vpW;
-      const vpH = metrics.vpH;
-      const astroScreenX = metrics.cLeft + vpW * 0.69;
-      const astroScreenY = metrics.cTop + vpH * 0.5;
-      const localCx = astroScreenX - metrics.oLeft;
-      const localCy = astroScreenY - metrics.oTop;
-
-      const astroR = Math.min(vpW * 0.19, vpH * 0.34);
-      const astroFov = Math.max(540, astroR * 2.8);
-
-      const pLow = Math.min(3, Math.floor(prog));
-      const pHigh = Math.min(3, Math.ceil(prog));
-      const pFrac = prog - pLow;
-      const pSmooth = pFrac * pFrac * (3 - 2 * pFrac);
-      const sA = SHELL_PRESETS[pLow];
-      const sB = SHELL_PRESETS[pHigh];
-
-      const outerPitch = sA.outerPitch + (sB.outerPitch - sA.outerPitch) * pSmooth;
-      const outerRoll = sA.outerRoll + (sB.outerRoll - sA.outerRoll) * pSmooth;
-      const innerPitch = sA.innerPitch + (sB.innerPitch - sA.innerPitch) * pSmooth;
-      const innerRoll = sA.innerRoll + (sB.innerRoll - sA.innerRoll) * pSmooth;
-      const userSpin = astrolabeSpinRef.current ?? 0;
-
-      const activeRoundedIdx = Math.max(
+      const activeSectorIdx = Math.max(
         0,
-        Math.min(CAPABILITY_PILLARS.length - 1, Math.round(prog))
+        Math.min(CONSTELLATION_SECTORS.length - 1, Math.round(prog))
       );
-      const activePrimarySet = PILLAR_PRIMARY_SETS[activeRoundedIdx];
-      const activeMemberSet = PILLAR_MEMBER_SETS[activeRoundedIdx];
-      let linkCount = 0;
-
-      let activeHoverMatched = false;
       const activeTargetId = hoveredIdRef.current ?? pinnedIdRef.current;
+      let activeHoverMatched = false;
 
-      for (let i = 0; i < TECH_STACK_CARDS.length; i++) {
-        const el = nodeRefs.current[i];
-        const card = TECH_STACK_CARDS[i];
-        const meta = TECH_INSPECTOR_DATA[card.id];
-        const slot = SATELLITE_SLOTS[card.id];
-        if (!el || !meta || !slot) continue;
+      if (metrics.vpW >= 768 && orreryStage) {
+        const vpW = metrics.vpW;
+        const vpH = metrics.vpH;
+        const pX = pointerParallaxRef.current?.x ?? 0;
+        const pY = pointerParallaxRef.current?.y ?? 0;
 
-        const isOuter = slot.shell === "outer";
-        const ang = (slot.angleDeg * Math.PI) / 180 + userSpin;
+        for (let sIdx = 0; sIdx < CONSTELLATION_SECTORS.length; sIdx++) {
+          const absD = Math.abs(sIdx - prog);
+          if (absD >= 0.92) {
+            hideSectorNodes(sIdx);
+            continue;
+          }
 
-        const r = isOuter ? astroR * 1.08 : astroR * 0.72;
-        const pitch = isOuter ? outerPitch : innerPitch;
-        const roll = isOuter ? outerRoll : innerRoll;
-        const yOff =
-          prog > 2 ? (i % 3 === 0 ? -0.22 : i % 3 === 1 ? 0.22 : 0) * astroR * (prog - 2) : 0;
+          hiddenSectors[sIdx] = false;
+          const spec = CONSTELLATION_SECTORS[sIdx];
+          const elList = nodeRefs.current[sIdx];
+          const coordList = starScreenCoordsRef.current[sIdx];
+          const cacheList = nodeCache[sIdx];
 
-        // Poised 3D position matching HeroInkExplosionCanvas Astrolabe rings
-        const lx = Math.cos(ang) * r;
-        const lz = Math.sin(ang) * r;
-        const cosTX = Math.cos(pitch);
-        const sinTX = Math.sin(pitch);
-        const y1 = yOff * cosTX - lz * sinTX;
-        const z1 = yOff * sinTX + lz * cosTX;
+          for (let starIdx = 0; starIdx < spec.stars.length; starIdx++) {
+            const st = spec.stars[starIdx];
+            const el = elList?.[starIdx];
+            if (!el) continue;
 
-        const cosTZ = Math.cos(roll);
-        const sinTZ = Math.sin(roll);
-        const x2 = lx * cosTZ - y1 * sinTZ;
-        const y2 = lx * sinTZ + y1 * cosTZ;
+            projectConstellationStarInto(
+              sIdx,
+              st.nx,
+              st.ny,
+              st.depth,
+              prog,
+              sectorBlend,
+              burstOut,
+              vpW,
+              vpH,
+              pX,
+              pY,
+              timeSec,
+              reducedMotion,
+              projScratch
+            );
 
-        const depthScale = astroFov / Math.max(220, astroFov + z1);
-        const floatY = reducedMotion ? 0 : Math.sin(timeSec * 1.1 + i * 0.8) * 2.2;
-        const projX = x2 * depthScale;
-        const projY = y2 * depthScale + floatY;
+            if (coordList?.[starIdx]) {
+              coordList[starIdx].x = projScratch.x;
+              coordList[starIdx].y = projScratch.y;
+            }
 
-        const screenX = astroScreenX + projX;
-        const screenY = astroScreenY + projY;
-        satScreenCoordsRef.current[i].x = screenX;
-        satScreenCoordsRef.current[i].y = screenY;
+            const isFocused = sIdx === activeSectorIdx && st.techId === activeTargetId;
+            const localX = metrics.cLeft + projScratch.x - metrics.oLeft;
+            const localY = metrics.cTop + projScratch.y - metrics.oTop;
+            const cardScale = projScratch.scale * (isFocused ? 1.1 : 1);
+            const focusOpacity = isFocused
+              ? Math.max(0.95, projScratch.alpha)
+              : projScratch.focus * projScratch.alpha * 1.18;
+            const clampedOp = Math.max(0, Math.min(1, focusOpacity));
+            const c = cacheList[starIdx];
 
-        const isFocused = card.id === activeTargetId;
-        const inLow = PILLAR_MEMBER_SETS[pLow].has(card.id) ? 1 : 0;
-        const inHigh = PILLAR_MEMBER_SETS[pHigh].has(card.id) ? 1 : 0;
-        const matchWeight = inLow + (inHigh - inLow) * pSmooth;
+            if (clampedOp <= 0.02) {
+              if (c.vis !== "hidden" || c.ptr !== "none" || c.op !== 0) {
+                el.style.visibility = "hidden";
+                el.style.opacity = "0";
+                el.style.pointerEvents = "none";
+                c.vis = "hidden";
+                c.ptr = "none";
+                c.op = 0;
+              }
+            } else {
+              const targetPtr =
+                projScratch.focus > 0.35 && burstOut < 0.45 ? "auto" : "none";
+              const targetZ = isFocused
+                ? 60
+                : Math.round(projScratch.focus * 30 + (st.isPrimary ? 10 : 0));
 
-        const clampedDepthForMatch = 1 + (depthScale - 1) * (1 - matchWeight * 0.65);
-        const finalScale =
-          (0.58 + matchWeight * 0.44) * clampedDepthForMatch * (isFocused ? 1.16 : 1);
-        const baseAlpha = 0.1 + matchWeight * 0.9;
-        const depthAlpha = Math.max(0.45, Math.min(1, 0.78 + (depthScale - 1) * 0.85));
-        const finalOpacity = isFocused
-          ? 1
-          : matchWeight > 0.6
-          ? Math.max(0.95, baseAlpha * (0.88 + 0.12 * depthAlpha))
-          : baseAlpha * depthAlpha;
-        const zIdx = isFocused ? 60 : Math.round(depthScale * 20 + matchWeight * 28);
+              if (c.vis !== "visible") {
+                el.style.visibility = "visible";
+                c.vis = "visible";
+              }
+              if (c.ptr !== targetPtr) {
+                el.style.pointerEvents = targetPtr;
+                c.ptr = targetPtr;
+              }
+              if (c.z !== targetZ) {
+                el.style.zIndex = String(targetZ);
+                c.z = targetZ;
+              }
+              if (Math.abs(clampedOp - c.op) > 0.005 || (clampedOp === 1 && c.op !== 1)) {
+                el.style.opacity = clampedOp.toFixed(3);
+                c.op = clampedOp;
+              }
+              if (
+                Math.abs(localX - c.x) > 0.08 ||
+                Math.abs(localY - c.y) > 0.08 ||
+                Math.abs(cardScale - c.sc) > 0.002
+              ) {
+                el.style.transform = `translate3d(${localX.toFixed(2)}px, ${localY.toFixed(
+                  2
+                )}px, 0) translate(-50%, -50%) scale(${cardScale.toFixed(3)})`;
+                c.x = localX;
+                c.y = localY;
+                c.sc = cardScale;
+              }
+            }
 
-        el.style.transform = `translate3d(${(localCx + projX).toFixed(2)}px, ${(
-          localCy + projY
-        ).toFixed(2)}px, 0) translate(-50%, -50%) scale(${finalScale.toFixed(3)})`;
-        el.style.opacity = finalOpacity.toFixed(3);
-        el.style.zIndex = String(zIdx);
-
-        if (activeMemberSet.has(card.id) && linkCount < linkNodesPool.length) {
-          const slotNode = linkNodesPool[linkCount++];
-          slotNode.x = screenX;
-          slotNode.y = screenY;
-          slotNode.color = meta.accent || "#2F6BF2";
-          slotNode.isPrimary = activePrimarySet.has(card.id);
+            if (isFocused && constellationHoverRef.current) {
+              const meta = TECH_INSPECTOR_DATA[st.techId];
+              constellationHoverRef.current.active = true;
+              constellationHoverRef.current.sectorIdx = sIdx;
+              constellationHoverRef.current.starIdx = starIdx;
+              constellationHoverRef.current.color = meta?.accent || "#2F6BF2";
+              activeHoverMatched = true;
+            }
+          }
         }
-
-        if (isFocused && astrolabeHoverRef.current) {
-          astrolabeHoverRef.current.active = true;
-          astrolabeHoverRef.current.x = screenX;
-          astrolabeHoverRef.current.y = screenY;
-          astrolabeHoverRef.current.color = meta.accent || "#2F6BF2";
-          activeHoverMatched = true;
+      } else {
+        for (let sIdx = 0; sIdx < CONSTELLATION_SECTORS.length; sIdx++) {
+          hideSectorNodes(sIdx);
+        }
+        if (activeTargetId) {
+          const spec = CONSTELLATION_SECTORS[activeSectorIdx];
+          const foundIdx = spec.stars.findIndex((s) => s.techId === activeTargetId);
+          if (foundIdx >= 0 && constellationHoverRef.current) {
+            const meta = TECH_INSPECTOR_DATA[activeTargetId];
+            constellationHoverRef.current.active = true;
+            constellationHoverRef.current.sectorIdx = activeSectorIdx;
+            constellationHoverRef.current.starIdx = foundIdx;
+            constellationHoverRef.current.color = meta?.accent || "#2F6BF2";
+            activeHoverMatched = true;
+          }
         }
       }
 
-      if (astrolabeLinksRef.current) {
-        astrolabeLinksRef.current.active = true;
-        astrolabeLinksRef.current.nodes = linkNodesPool.slice(0, linkCount);
-      }
-
-      if (!activeHoverMatched && astrolabeHoverRef.current) {
-        astrolabeHoverRef.current.active = false;
+      if (!activeHoverMatched && constellationHoverRef.current) {
+        constellationHoverRef.current.active = false;
+        constellationHoverRef.current.starIdx = -1;
       }
     };
 
@@ -607,31 +620,25 @@ export function FluidTechStackLayer({
     return () => {
       gsap.ticker.remove(tick);
       resizeObserver.disconnect();
-      window.removeEventListener("pointermove", handleWindowPointerMove);
-      window.removeEventListener("pointerup", handleWindowPointerUp);
     };
-  }, [pillarProgressRef, astrolabeFormRef, astrolabeSpinRef, astrolabeHoverRef, astrolabeLinksRef]);
+  }, [
+    pillarProgressRef,
+    sectorBlendRef,
+    sectorBurstRef,
+    constellationHoverRef,
+    pointerParallaxRef,
+  ]);
 
-  const handleOrreryPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    isDraggingRef.current = true;
-    dragMovedRef.current = false;
-    dragStartXRef.current = e.clientX;
-    lastDragXRef.current = e.clientX;
-    spinVelRef.current = 0;
-  };
-
-  const handleSatelliteClick = (idx: number, tech: TechStackCardMeta) => {
-    if (dragMovedRef.current) return;
-    const coord = satScreenCoordsRef.current[idx];
-    if (astrolabePulseRef.current && coord) {
-      astrolabePulseRef.current.x = coord.x;
-      astrolabePulseRef.current.y = coord.y;
-      astrolabePulseRef.current.tick += 1;
+  const handleStarClick = (sectorIdx: number, starIdx: number, tech: TechStackCardMeta) => {
+    const coord = starScreenCoordsRef.current[sectorIdx]?.[starIdx];
+    if (constellationPulseRef.current && coord) {
+      constellationPulseRef.current.x = coord.x;
+      constellationPulseRef.current.y = coord.y;
+      constellationPulseRef.current.tick += 1;
     }
     setPinnedId((prev) => (prev === tech.id ? null : tech.id));
-    const meta = TECH_INSPECTOR_DATA[tech.id];
-    if (meta && meta.pillarIndex !== clampedIdx) {
-      onSelectPillar?.(meta.pillarIndex);
+    if (sectorIdx !== clampedIdx) {
+      onSelectPillar?.(sectorIdx);
     }
   };
 
@@ -643,26 +650,7 @@ export function FluidTechStackLayer({
       {/* Left Architectural Panel & Interactive Tech Node Dossier */}
       <div className="mx-auto flex h-full w-full max-w-7xl items-center px-6 pt-16 pb-10 sm:px-10">
         <div className="scene2-editorial pointer-events-none relative z-30 w-full max-w-xl opacity-0 md:w-[43%]">
-          {/* Subtle Giant Sculptural Numeral Backdrop */}
-          <span
-            aria-hidden
-            className="font-unbounded pointer-events-none absolute -top-10 -left-4 -z-10 select-none text-[8rem] font-black leading-none tracking-tighter lg:text-[10.5rem]"
-            style={{
-              WebkitTextStroke: "1px rgba(157,184,251,0.12)",
-              color: "transparent",
-            }}
-          >
-            {pillar.index}
-          </span>
-
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.22em] text-[#9DB8FB] uppercase">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#E0462E]" />
-            <span>
-              {pillar.index} / 04 · {pillar.eyebrow}
-            </span>
-          </div>
-
-          <div key={pillar.id} className="l2-tab-enter mt-2.5">
+          <div key={pillar.id} className="l2-tab-enter">
             <h2 className="font-display text-4xl font-extrabold leading-[1.03] tracking-tight text-[#F4F5F8] sm:text-5xl lg:text-[3.35rem]">
               {pillar.titleBold}{" "}
               <span className="font-serif-italic font-normal text-[#2F6BF2]">
@@ -676,8 +664,8 @@ export function FluidTechStackLayer({
             </p>
           </div>
 
-          {/* Dual-Mode Architectural Readout: Live Tech Node Dossier OR 3 Numbered Principles */}
-          <div className="mt-5 min-h-[205px] border-t border-white/10 pt-4">
+          {/* Dual-Mode Architectural Readout: Live Tech Node Dossier OR 3 Concise Principles */}
+          <div className="mt-5 min-h-[208px] border-t border-white/10 pt-4">
             {inspectTech && inspectMeta ? (
               <div
                 key={inspectTech.id}
@@ -725,42 +713,18 @@ export function FluidTechStackLayer({
                 </div>
               </div>
             ) : (
-              <div>
-                <div className="space-y-2.5">
-                  {pillar.principles.map((line, pIdx) => (
-                    <div
-                      key={line}
-                      className="flex items-baseline gap-3 border-b border-white/[0.06] pb-2 last:border-b-0 last:pb-0"
-                    >
-                      <span className="font-mono text-[10px] font-bold tracking-widest text-[#2F6BF2]">
-                        0{pIdx + 1}
-                      </span>
-                      <span className="text-xs leading-snug text-white/80 sm:text-[13px]">
-                        {line}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-3.5 flex flex-wrap gap-1.5">
-                  {pillarTechIds.map((id) => {
-                    const card = TECH_BY_ID[id];
-                    if (!card) return null;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onMouseEnter={() => setHoveredId(id)}
-                        onMouseLeave={() => setHoveredId((cur) => (cur === id ? null : cur))}
-                        onClick={() => setPinnedId(id)}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/[0.12] bg-[#0B1326]/70 px-2.5 py-1 font-mono text-[10px] font-medium text-[#C7D8FC] transition hover:border-[#2F6BF2]/75 hover:bg-[#132244] hover:text-white"
-                      >
-                        <TechStackLogo id={id} className="h-3.5 w-3.5" />
-                        <span>{card.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="space-y-2.5">
+                {pillar.principles.map((line) => (
+                  <div
+                    key={line}
+                    className="flex items-center gap-3 border-b border-white/[0.06] pb-2 last:border-b-0 last:pb-0"
+                  >
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2F6BF2]" />
+                    <span className="text-xs leading-snug text-white/80 sm:text-[13px]">
+                      {line}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -834,57 +798,72 @@ export function FluidTechStackLayer({
         </div>
       </div>
 
-      {/* Desktop Right Stage: Interactive 3D Orbiting 16-Satellite Orrery synced with Astrolabe Canvas */}
+      {/* Desktop Right Stage: Interactive 4-Sector Constellation Star Nodes synced with HeroInkExplosionCanvas */}
       <div
         ref={orreryStageRef}
-        onPointerDown={handleOrreryPointerDown}
-        className="orrery-stage pointer-events-none absolute inset-y-0 right-0 left-[44%] hidden cursor-grab active:cursor-grabbing md:block"
+        style={{
+          maskImage: "linear-gradient(to right, transparent 0%, black 8%, black 100%)",
+          WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 8%, black 100%)",
+        }}
+        className="orrery-stage pointer-events-none absolute inset-y-0 right-0 left-[44%] hidden overflow-hidden md:block"
       >
-        {TECH_STACK_CARDS.map((tech, idx) => {
-          const meta = TECH_INSPECTOR_DATA[tech.id];
-          const isMatched = pillarTechIds.includes(tech.id);
-          const isFocused = hoveredId === tech.id || pinnedId === tech.id;
-          return (
-            <div
-              key={tech.id}
-              ref={(el) => {
-                nodeRefs.current[idx] = el;
-              }}
-              className="absolute top-0 left-0"
-            >
-              <button
-                type="button"
-                onMouseEnter={() => setHoveredId(tech.id)}
-                onMouseLeave={() => setHoveredId((cur) => (cur === tech.id ? null : cur))}
-                onClick={() => handleSatelliteClick(idx, tech)}
-                title={`${tech.name} — ${meta?.role ?? tech.category}`}
-                className={`tech-card-converge relative flex h-[62px] w-[62px] cursor-pointer flex-col items-center justify-center rounded-[18px] border p-1.5 backdrop-blur-xl transition-colors duration-200 lg:h-[68px] lg:w-[68px] ${
-                  isFocused
-                    ? "border-[#9DB8FB] bg-[#142857]/96 shadow-[0_0_32px_rgba(47,107,242,0.62)]"
-                    : isMatched
-                    ? "border-[#7EA6F8] bg-[#101F42]/94 shadow-[0_0_24px_rgba(47,107,242,0.42),inset_0_1px_0_rgba(255,255,255,0.22)]"
-                    : "border-white/[0.06] bg-[#0B1326]/42 saturate-50 hover:border-[#2F6BF2]/75 hover:saturate-100"
-                }`}
+        {CONSTELLATION_SECTORS.map((sector, sectorIdx) => {
+          const isCurrentSector = sectorIdx === clampedIdx;
+          return sector.stars.map((star, starIdx) => {
+            const tech = TECH_BY_ID[star.techId];
+            if (!tech) return null;
+            const meta = TECH_INSPECTOR_DATA[tech.id];
+            const isFocused = isCurrentSector && (hoveredId === tech.id || pinnedId === tech.id);
+            const sizeClasses = star.isPrimary
+              ? "h-[68px] w-[68px] lg:h-[74px] lg:w-[74px]"
+              : "h-[60px] w-[60px] lg:h-[64px] lg:w-[64px]";
+            const cardTint = isFocused
+              ? "border-[#9DB8FB] bg-[#142857]/96 shadow-[0_0_18px_rgba(47,107,242,0.42)]"
+              : star.isPrimary
+              ? "border-[#7EA6F8] bg-[#101F42]/94 shadow-[0_0_12px_rgba(47,107,242,0.24),inset_0_1px_0_rgba(255,255,255,0.2)]"
+              : "border-[#2F6BF2]/45 bg-[#0B1326]/90 shadow-[0_0_8px_rgba(47,107,242,0.14)] hover:border-[#7EA6F8] hover:bg-[#101F42]/95";
+
+            return (
+              <div
+                key={`${sector.id}-${tech.id}`}
+                ref={(el) => {
+                  if (!nodeRefs.current[sectorIdx]) nodeRefs.current[sectorIdx] = [];
+                  nodeRefs.current[sectorIdx][starIdx] = el;
+                }}
+                style={{ visibility: "hidden", opacity: 0, pointerEvents: "none" }}
+                className="absolute top-0 left-0 will-change-transform"
               >
-                {isMatched && (
-                  <span
-                    aria-hidden
-                    className="pointer-events-none absolute -top-1 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#2F6BF2] ring-2 ring-[#0B0D12] shadow-[0_0_10px_#60A5FA]"
-                  >
-                    <span className="h-1 w-1 rounded-full bg-white" />
-                  </span>
-                )}
-                <TechStackLogo id={tech.id} className="h-6 w-6 lg:h-7 lg:w-7" />
-                <span
-                  className={`mt-1 truncate font-mono text-[8px] font-semibold tracking-tight ${
-                    isMatched || isFocused ? "text-white" : "text-white/50"
-                  }`}
+                <button
+                  type="button"
+                  onMouseEnter={() => {
+                    if (isCurrentSector) setHoveredId(tech.id);
+                  }}
+                  onMouseLeave={() => {
+                    if (isCurrentSector) setHoveredId((cur) => (cur === tech.id ? null : cur));
+                  }}
+                  onClick={() => handleStarClick(sectorIdx, starIdx, tech)}
+                  title={`${tech.name} — ${meta?.role ?? tech.category}`}
+                  className={`relative flex cursor-pointer flex-col items-center justify-center rounded-[18px] border p-1.5 transition-colors duration-200 ${sizeClasses} ${cardTint}`}
                 >
-                  {tech.name}
-                </span>
-              </button>
-            </div>
-          );
+                  {star.isPrimary && (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute -top-1 -right-1 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-[#2F6BF2] ring-2 ring-[#0B0D12] shadow-[0_0_8px_#60A5FA]"
+                    >
+                      <span className="h-1 w-1 rounded-full bg-white" />
+                    </span>
+                  )}
+                  <TechStackLogo
+                    id={tech.id}
+                    className={star.isPrimary ? "h-6 w-6 lg:h-7 lg:w-7" : "h-5 w-5 lg:h-6 lg:w-6"}
+                  />
+                  <span className="mt-1 truncate font-mono text-[8px] font-semibold tracking-tight text-white">
+                    {tech.name}
+                  </span>
+                </button>
+              </div>
+            );
+          });
         })}
       </div>
     </div>

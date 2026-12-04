@@ -10,6 +10,14 @@ export interface PortalOrigin {
   yPercent: number;
 }
 
+export interface ScrollToPositionOptions {
+  immediate?: boolean;
+  duration?: number;
+  lock?: boolean;
+  force?: boolean;
+  onComplete?: () => void;
+}
+
 interface PortfolioLayerContextValue {
   /**
    * "layer1" = GSAP Scroll-Driven Showcase ("Benang Biru")
@@ -26,7 +34,8 @@ interface PortfolioLayerContextValue {
   finishEnterLayer2: () => void;
   returnToLayer1: (scrollToTop?: boolean) => void;
   scrollToSection: (selector: string) => void;
-  scrollToPosition: (y: number) => void;
+  scrollToPosition: (y: number, options?: ScrollToPositionOptions) => void;
+  setScrollLocked: (locked: boolean) => void;
 }
 
 const PortfolioLayerContext = createContext<PortfolioLayerContextValue>({
@@ -39,6 +48,7 @@ const PortfolioLayerContext = createContext<PortfolioLayerContextValue>({
   returnToLayer1: () => {},
   scrollToSection: () => {},
   scrollToPosition: () => {},
+  setScrollLocked: () => {},
 });
 
 export const usePortfolioLayer = () => useContext(PortfolioLayerContext);
@@ -49,6 +59,11 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
   const [activeLayer, setActiveLayer] = useState<"layer1" | "layer2">("layer1");
   const [isEnteringLayer2, setIsEnteringLayer2] = useState(false);
   const [portalOrigin, setPortalOrigin] = useState<PortalOrigin>({ xPercent: 50, yPercent: 50 });
+
+  const activeLayerRef = useRef(activeLayer);
+  activeLayerRef.current = activeLayer;
+  const isEnteringLayer2Ref = useRef(isEnteringLayer2);
+  isEnteringLayer2Ref.current = isEnteringLayer2;
 
   const lenisRef = useRef<Lenis | null>(null);
   const savedScrollYRef = useRef(0);
@@ -220,21 +235,40 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
     setActiveLayer("layer1");
   };
 
+  const setScrollLocked = (locked: boolean) => {
+    if (!lenisRef.current) return;
+    if (locked) {
+      lenisRef.current.stop();
+    } else if (activeLayerRef.current === "layer1" && !isEnteringLayer2Ref.current) {
+      lenisRef.current.start();
+    }
+  };
+
   const scrollToSection = (selector: string) => {
     const el = document.querySelector(selector);
     if (!el) return;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el as HTMLElement, { offset: 0 });
+      lenisRef.current.scrollTo(el as HTMLElement, { offset: 0, force: true });
     } else {
       el.scrollIntoView({ behavior: "smooth" });
     }
   };
 
-  const scrollToPosition = (y: number) => {
+  const scrollToPosition = (y: number, options?: ScrollToPositionOptions) => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(y);
+      lenisRef.current.scrollTo(y, options);
+      if (options?.immediate) {
+        ScrollTrigger.update();
+      }
     } else {
-      window.scrollTo({ top: y, behavior: "smooth" });
+      window.scrollTo({
+        top: y,
+        behavior: options?.immediate ? ("instant" as ScrollBehavior) : "smooth",
+      });
+      if (options?.immediate) {
+        ScrollTrigger.update();
+        options.onComplete?.();
+      }
     }
   };
 
@@ -250,6 +284,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
         returnToLayer1,
         scrollToSection,
         scrollToPosition,
+        setScrollLocked,
       }}
     >
       {children}

@@ -23,6 +23,8 @@ export const TECH_STACK_CARDS: TechStackCardMeta[] = [
   { id: "supabase", name: "Supabase", category: "Cloud", ringColor: "border-emerald-500/35" },
   { id: "firebase", name: "Firebase", category: "Cloud", ringColor: "border-yellow-400/35" },
   { id: "python", name: "Python", category: "Backend", ringColor: "border-yellow-300/35" },
+  { id: "rust", name: "Rust", category: "Systems", ringColor: "border-orange-400/35" },
+  { id: "docker", name: "Docker", category: "Cloud", ringColor: "border-sky-400/35" },
   { id: "git", name: "Git", category: "VCS", ringColor: "border-orange-500/35" },
 ];
 
@@ -149,6 +151,32 @@ export function TechStackLogo({ id, className = "h-8 w-8" }: { id: string; class
           <path d="M16 27C20.5 27 20.5 25 20.5 23V20.5H16V19.5H22.5C25 19.5 26.5 17.8 26.5 15.5C26.5 13.2 25 11.5 22.5 11.5H20.5V14.5C20.5 16.5 19 18 16.5 18H12C10.5 18 9.5 19.2 9.5 20.8V23C9.5 25.2 11.5 27 16 27Z" fill="#FFD43B" />
           <circle cx="13.5" cy="8.2" r="1" fill="#FFFFFF" />
           <circle cx="18.5" cy="23.8" r="1" fill="#FFFFFF" />
+        </svg>
+      );
+    case "rust":
+      return (
+        <svg viewBox="0 0 32 32" className={className} fill="none">
+          <circle cx="16" cy="16" r="10.5" stroke="#EA580C" strokeWidth="2.6" strokeDasharray="3.2 2.2" />
+          <circle cx="16" cy="16" r="8.2" fill="#EA580C" />
+          <path
+            d="M11.6 20.5V11.5H17C18.8 11.5 20 12.6 20 14.2C20 15.6 19 16.6 17.5 16.8L20.4 20.5H17.8L15.1 17H13.8V20.5H11.6ZM13.8 15.1H16.5C17.3 15.1 17.8 14.7 17.8 14.1C17.8 13.5 17.3 13.1 16.5 13.1H13.8V15.1Z"
+            fill="#FFFFFF"
+          />
+        </svg>
+      );
+    case "docker":
+      return (
+        <svg viewBox="0 0 32 32" className={className} fill="none">
+          <rect x="8" y="13" width="3.5" height="3.2" rx="0.5" fill="#2496ED" />
+          <rect x="12.5" y="13" width="3.5" height="3.2" rx="0.5" fill="#2496ED" />
+          <rect x="17" y="13" width="3.5" height="3.2" rx="0.5" fill="#2496ED" />
+          <rect x="12.5" y="9" width="3.5" height="3.2" rx="0.5" fill="#38BDF8" />
+          <rect x="17" y="9" width="3.5" height="3.2" rx="0.5" fill="#38BDF8" />
+          <path
+            d="M5 17.5H23.5C24.8 17.5 26 16.4 26.8 15.2C27.4 16.5 27.6 18.4 26.5 20.3C24.8 23.2 21.1 24.5 16 24.5C10.2 24.5 5.4 21.8 5 17.5Z"
+            fill="#2496ED"
+          />
+          <circle cx="22.8" cy="19.6" r="0.9" fill="#FFFFFF" />
         </svg>
       );
     case "git":

@@ -14,29 +14,252 @@ export interface IntroCinemaState {
   detonateTick: number;
 }
 
-export interface AstrolabeHoverState {
+export interface ConstellationHoverState {
   active: boolean;
-  x: number;
-  y: number;
+  sectorIdx: number;
+  starIdx: number;
   color: string;
 }
 
-export interface AstrolabePulseState {
+export interface ConstellationPulseState {
   tick: number;
   x: number;
   y: number;
 }
 
-export interface AstrolabeLinkNode {
+export interface PointerParallaxState {
   x: number;
   y: number;
-  color: string;
-  isPrimary: boolean;
 }
 
-export interface AstrolabeActiveLinksState {
-  active: boolean;
-  nodes: AstrolabeLinkNode[];
+export interface ConstellationStar {
+  techId: string;
+  nx: number;
+  ny: number;
+  isPrimary: boolean;
+  depth: number;
+}
+
+export interface ConstellationMicroStar {
+  nx: number;
+  ny: number;
+  r: number;
+  phase: number;
+  connectTo?: number;
+}
+
+export interface ConstellationSectorSpec {
+  id: string;
+  stars: readonly ConstellationStar[];
+  edges: readonly (readonly [number, number, boolean])[];
+  microStars: readonly ConstellationMicroStar[];
+}
+
+export interface ConstellationProjOut {
+  x: number;
+  y: number;
+  scale: number;
+  alpha: number;
+  focus: number;
+}
+
+export const CONSTELLATION_SECTORS: readonly ConstellationSectorSpec[] = [
+  // 01 Web Platforms — Hexa-Constellation
+  {
+    id: "web",
+    stars: [
+      { techId: "nextjs", nx: -0.22, ny: -0.18, isPrimary: true, depth: 1.0 },
+      { techId: "react", nx: 0.24, ny: -0.06, isPrimary: true, depth: 1.05 },
+      { techId: "typescript", nx: 0.02, ny: -0.78, isPrimary: false, depth: 0.9 },
+      { techId: "vue", nx: 0.82, ny: 0.28, isPrimary: false, depth: 0.85 },
+      { techId: "vite", nx: 0.26, ny: 0.8, isPrimary: false, depth: 0.95 },
+      { techId: "tailwind", nx: -0.74, ny: 0.44, isPrimary: false, depth: 0.9 },
+    ],
+    edges: [
+      [0, 1, true],
+      [2, 0, false],
+      [2, 1, false],
+      [1, 3, false],
+      [3, 4, false],
+      [4, 5, false],
+      [5, 0, false],
+      [0, 4, false],
+    ],
+    microStars: [
+      { nx: -0.84, ny: -0.52, r: 1.4, phase: 0.4, connectTo: 0 },
+      { nx: 0.62, ny: -0.62, r: 1.2, phase: 1.7, connectTo: 2 },
+      { nx: 0.94, ny: -0.22, r: 1.5, phase: 2.9, connectTo: 3 },
+      { nx: -0.26, ny: 0.92, r: 1.3, phase: 4.1, connectTo: 5 },
+      { nx: 0.72, ny: 0.86, r: 1.1, phase: 5.2, connectTo: 4 },
+    ],
+  },
+  // 02 Mobile Apps — Tri-Constellation
+  {
+    id: "mobile",
+    stars: [
+      { techId: "flutter", nx: -0.06, ny: -0.72, isPrimary: true, depth: 1.05 },
+      { techId: "dart", nx: 0.34, ny: 0.04, isPrimary: true, depth: 1.0 },
+      { techId: "firebase", nx: -0.26, ny: 0.72, isPrimary: false, depth: 0.92 },
+    ],
+    edges: [
+      [0, 1, true],
+      [1, 2, false],
+      [2, 0, false],
+    ],
+    microStars: [
+      { nx: -0.62, ny: -0.44, r: 1.5, phase: 0.8, connectTo: 0 },
+      { nx: 0.56, ny: -0.58, r: 1.2, phase: 2.1, connectTo: 0 },
+      { nx: 0.76, ny: 0.24, r: 1.4, phase: 3.4, connectTo: 1 },
+      { nx: -0.68, ny: 0.36, r: 1.2, phase: 4.6, connectTo: 2 },
+      { nx: 0.22, ny: 0.88, r: 1.1, phase: 5.5, connectTo: 2 },
+    ],
+  },
+  // 03 Backend & APIs — Pentagon Reactor Constellation
+  {
+    id: "backend",
+    stars: [
+      { techId: "laravel", nx: -0.42, ny: -0.28, isPrimary: true, depth: 1.0 },
+      { techId: "rust", nx: 0.34, ny: -0.34, isPrimary: true, depth: 1.06 },
+      { techId: "php", nx: -0.58, ny: 0.44, isPrimary: false, depth: 0.94 },
+      { techId: "python", nx: 0.04, ny: 0.62, isPrimary: false, depth: 0.9 },
+      { techId: "git", nx: 0.68, ny: 0.26, isPrimary: false, depth: 0.88 },
+    ],
+    edges: [
+      [0, 1, true],
+      [0, 2, false],
+      [2, 3, false],
+      [3, 4, false],
+      [4, 1, false],
+      [1, 3, false],
+    ],
+    microStars: [
+      { nx: -0.82, ny: -0.5, r: 1.4, phase: 1.1, connectTo: 0 },
+      { nx: 0.02, ny: -0.82, r: 1.3, phase: 2.4, connectTo: 1 },
+      { nx: 0.86, ny: -0.48, r: 1.5, phase: 3.7, connectTo: 1 },
+      { nx: -0.86, ny: 0.66, r: 1.2, phase: 4.8, connectTo: 2 },
+      { nx: 0.88, ny: 0.68, r: 1.2, phase: 5.9, connectTo: 4 },
+    ],
+  },
+  // 04 Database & Cloud — Relational Diamond Constellation
+  {
+    id: "database",
+    stars: [
+      { techId: "postgresql", nx: -0.36, ny: -0.44, isPrimary: true, depth: 1.05 },
+      { techId: "docker", nx: 0.38, ny: -0.4, isPrimary: true, depth: 1.02 },
+      { techId: "supabase", nx: -0.64, ny: 0.28, isPrimary: false, depth: 0.94 },
+      { techId: "mysql", nx: -0.02, ny: 0.64, isPrimary: false, depth: 0.92 },
+      { techId: "firebase", nx: 0.64, ny: 0.32, isPrimary: false, depth: 0.88 },
+    ],
+    edges: [
+      [0, 1, true],
+      [0, 2, false],
+      [2, 3, false],
+      [3, 4, false],
+      [4, 1, false],
+      [0, 3, false],
+    ],
+    microStars: [
+      { nx: -0.84, ny: -0.58, r: 1.3, phase: 0.6, connectTo: 0 },
+      { nx: 0.02, ny: -0.86, r: 1.4, phase: 1.9, connectTo: 0 },
+      { nx: 0.86, ny: -0.52, r: 1.2, phase: 3.1, connectTo: 1 },
+      { nx: -0.88, ny: 0.56, r: 1.2, phase: 4.4, connectTo: 2 },
+      { nx: 0.86, ny: 0.72, r: 1.5, phase: 5.7, connectTo: 4 },
+    ],
+  },
+];
+
+// Dramatic 4-Corner Galactic Camera Waypoints (Bottom-Left -> Top-Left -> Bottom-Right -> Top-Right)
+const GALAXY_POV_WAYPOINTS = [
+  { yaw: -0.62, pitch: -0.34, coreX: -0.24, coreY: 0.24, zoom: 1.56, camZ: 240 },
+  { yaw: -0.18, pitch: 0.36, coreX: -0.2, coreY: -0.22, zoom: 1.48, camZ: 270 },
+  { yaw: 0.56, pitch: -0.32, coreX: 0.2, coreY: 0.22, zoom: 1.62, camZ: 295 },
+  { yaw: 1.05, pitch: 0.3, coreX: 0.22, coreY: -0.2, zoom: 1.52, camZ: 230 },
+] as const;
+
+// 2D Galactic Sky Map coordinates for wide diagonal camera sweeps across distant star clusters
+const SECTOR_SKY_COORDS = [
+  { x: -1.05, y: 0.42 },
+  { x: -0.38, y: -0.58 },
+  { x: 0.58, y: 0.54 },
+  { x: 1.35, y: -0.36 },
+] as const;
+
+interface SkyCoordOut {
+  x: number;
+  y: number;
+}
+
+function sampleSkyCameraInto(pillarProg: number, out: SkyCoordOut): void {
+  const maxIdx = SECTOR_SKY_COORDS.length - 1;
+  const clamped = Math.max(0, Math.min(maxIdx, pillarProg));
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(maxIdx, i0 + 1);
+  const f = clamped - i0;
+  const smooth = f * f * (3 - 2 * f);
+  const a = SECTOR_SKY_COORDS[i0];
+  const b = SECTOR_SKY_COORDS[i1];
+  const arcSign = i0 % 2 === 0 ? -1 : 1;
+  out.x = a.x + (b.x - a.x) * smooth;
+  out.y = a.y + (b.y - a.y) * smooth + Math.sin(smooth * Math.PI) * 0.14 * arcSign;
+}
+
+const skyCamProjScratch: SkyCoordOut = { x: 0, y: 0 };
+
+export function projectConstellationStarInto(
+  sectorIdx: number,
+  nx: number,
+  ny: number,
+  depth: number,
+  pillarProg: number,
+  sectorBlend: number,
+  burstOut: number,
+  width: number,
+  height: number,
+  parallaxX: number,
+  parallaxY: number,
+  timeSec: number,
+  reducedMotion: boolean,
+  out: ConstellationProjOut
+): void {
+  const isMobile = width < 768;
+  const stageCx = isMobile ? width * 0.5 : width * 0.69;
+  const stageCy = isMobile ? height * 0.72 : height * 0.5;
+  const spanX = isMobile ? Math.min(width * 0.34, 170) : Math.min(width * 0.21, 275);
+  const spanY = isMobile ? Math.min(height * 0.16, 115) : Math.min(height * 0.28, 225);
+
+  const d = sectorIdx - pillarProg;
+  const absD = Math.abs(d);
+  sampleSkyCameraInto(pillarProg, skyCamProjScratch);
+  const targetSky = SECTOR_SKY_COORDS[sectorIdx] ?? SECTOR_SKY_COORDS[0];
+  const skyDx = targetSky.x - skyCamProjScratch.x;
+  const skyDy = targetSky.y - skyCamProjScratch.y;
+
+  const panSpanX = isMobile ? width * 0.96 : width * 0.72;
+  const panSpanY = isMobile ? height * 0.44 : height * 0.66;
+
+  const entrySpread = 1 + (1 - sectorBlend) * 0.58;
+  const entryShiftX = (1 - sectorBlend) * width * 0.18;
+  const entryShiftY = (1 - sectorBlend) * -height * 0.08;
+  const burstExpand = 1 + burstOut * 0.52;
+
+  const originX = stageCx + skyDx * panSpanX + entryShiftX;
+  const originY = stageCy + skyDy * panSpanY + entryShiftY;
+
+  const depthScale = (1 / (1 + absD * 0.88)) * (0.76 + sectorBlend * 0.24);
+  const spread = entrySpread * burstExpand * depthScale;
+
+  const floatX = reducedMotion
+    ? 0
+    : Math.sin(timeSec * 0.95 + sectorIdx * 1.7 + nx * 4.2) * 2.8;
+  const floatY = reducedMotion
+    ? 0
+    : Math.cos(timeSec * 0.85 + sectorIdx * 1.3 + ny * 3.8) * 2.4;
+
+  out.x = originX + nx * spanX * spread + parallaxX * depth * 14 + floatX;
+  out.y = originY + ny * spanY * spread + parallaxY * depth * 12 + floatY;
+  out.scale = Math.max(0.45, depthScale * (1 - burstOut * 0.14));
+  out.focus = Math.max(0, 1 - absD * 1.28);
+  out.alpha = Math.max(0, 1 - absD * 0.88) * sectorBlend * (1 - burstOut);
 }
 
 interface Meteor3D {
@@ -56,8 +279,6 @@ interface Meteor3D {
   dispY: number;
   vx: number;
   vy: number;
-  isAstroMember: boolean;
-  astroRingIdx: 0 | 1 | 2;
 }
 
 interface ClickPulse {
@@ -79,14 +300,6 @@ interface ClickSpark {
   color: string;
 }
 
-interface AstroRingSpec {
-  pitch: number;
-  roll: number;
-  rMult: number;
-  yOff: number;
-  speed: number;
-}
-
 const METEOR_COLORS = [
   "#2F6BF2",
   "#2F6BF2",
@@ -96,34 +309,6 @@ const METEOR_COLORS = [
   "#C7D8FC",
   "#F4F5F8",
 ] as const;
-
-// 4 articulated 3D Astrolabe gimbal presets paired to Capability Pillars 01..04
-const ASTROLABE_PRESETS: ReadonlyArray<readonly [AstroRingSpec, AstroRingSpec, AstroRingSpec]> = [
-  // 01 Web: Wide Equatorial Browser Gyroscope
-  [
-    { pitch: 0.38, roll: -0.18, rMult: 1.04, yOff: 0, speed: 0.42 },
-    { pitch: -0.24, roll: 0.26, rMult: 0.78, yOff: 0, speed: -0.58 },
-    { pitch: 0.62, roll: 0.08, rMult: 0.54, yOff: 0, speed: 0.82 },
-  ],
-  // 02 Mobile: Dramatic ~90deg Vertical Portrait Gimbal Flip
-  [
-    { pitch: 0.16, roll: 1.42, rMult: 1.0, yOff: 0, speed: 0.52 },
-    { pitch: 0.2, roll: -1.26, rMult: 0.76, yOff: 0, speed: -0.66 },
-    { pitch: 1.18, roll: 0.06, rMult: 0.5, yOff: 0, speed: 0.9 },
-  ],
-  // 03 Backend: 60deg Tri-Axis Harmonic Reactor
-  [
-    { pitch: 0.72, roll: 0.0, rMult: 0.98, yOff: 0, speed: 0.62 },
-    { pitch: 0.72, roll: 1.05, rMult: 0.9, yOff: 0, speed: -0.72 },
-    { pitch: 0.72, roll: -1.05, rMult: 0.8, yOff: 0, speed: 0.82 },
-  ],
-  // 04 Database & Cloud: 3-Tier Stacked Saturn Relational Rings
-  [
-    { pitch: 1.16, roll: 0.0, rMult: 0.9, yOff: -0.26, speed: 0.4 },
-    { pitch: 1.16, roll: 0.0, rMult: 1.08, yOff: 0.0, speed: -0.52 },
-    { pitch: 1.16, roll: 0.0, rMult: 0.84, yOff: 0.26, speed: 0.62 },
-  ],
-];
 
 const RING_CONFIGS = [
   { tiltX: 0.48, tiltZ: -0.22, rScale: 0.42, speedSign: 1 },
@@ -141,13 +326,12 @@ interface HeroInkExplosionCanvasProps {
   introCinemaRef?: React.RefObject<IntroCinemaState>;
   cosmosStageRef?: React.RefObject<number>;
   cosmosExitRef?: React.RefObject<number>;
-  astrolabeFormRef?: React.RefObject<number>;
-  astrolabePillarRef?: React.RefObject<number>;
-  astrolabeBurstRef?: React.RefObject<number>;
-  astrolabeSpinRef?: React.RefObject<number>;
-  astrolabeHoverRef?: React.RefObject<AstrolabeHoverState>;
-  astrolabePulseRef?: React.RefObject<AstrolabePulseState>;
-  astrolabeLinksRef?: React.RefObject<AstrolabeActiveLinksState>;
+  sectorBlendRef?: React.RefObject<number>;
+  sectorPillarRef?: React.RefObject<number>;
+  sectorBurstRef?: React.RefObject<number>;
+  constellationHoverRef?: React.RefObject<ConstellationHoverState>;
+  constellationPulseRef?: React.RefObject<ConstellationPulseState>;
+  pointerParallaxRef?: React.RefObject<PointerParallaxState>;
   className?: string;
 }
 
@@ -155,7 +339,7 @@ interface HeroInkExplosionCanvasProps {
  * High-efficiency 60fps True-3D Perspective Orbital Cosmos:
  * - Zero-GC hot loop with pre-allocated scratch buffers
  * - 4-Act Cinematic Space Opening Film (Distant Nebula -> Singularity Implosion -> Fly-Through Warp -> Hero)
- * - Articulated 3D Cosmic Astrolabe Gyroscope in Scene 2 synced with user drag spin & hover laser reticle
+ * - Continuous Single-Universe Camera Pan across 4 Constellation Sectors in Scene 2
  */
 export function HeroInkExplosionCanvas({
   active = true,
@@ -163,13 +347,12 @@ export function HeroInkExplosionCanvas({
   introCinemaRef,
   cosmosStageRef,
   cosmosExitRef,
-  astrolabeFormRef,
-  astrolabePillarRef,
-  astrolabeBurstRef,
-  astrolabeSpinRef,
-  astrolabeHoverRef,
-  astrolabePulseRef,
-  astrolabeLinksRef,
+  sectorBlendRef,
+  sectorPillarRef,
+  sectorBurstRef,
+  constellationHoverRef,
+  constellationPulseRef,
+  pointerParallaxRef,
   className = "",
 }: HeroInkExplosionCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -198,25 +381,26 @@ export function HeroInkExplosionCanvas({
 
     const reducedMotion = prefersReducedMotion();
     const lowEnd = isLowEndDevice();
-    const meteorCount = reducedMotion ? 56 : lowEnd ? 100 : 185;
-    const astroMemberCap = Math.min(110, Math.floor(meteorCount * 0.6));
+    const meteorCount = reducedMotion ? 48 : lowEnd ? 72 : 120;
 
     let width = Math.max(320, container.clientWidth || window.innerWidth);
     let height = Math.max(320, container.clientHeight || window.innerHeight);
+    let currentDpr = 1;
     let meteors: Meteor3D[] = [];
     let stars: Array<{ x: number; y: number; r: number; a: number; depth: number }> = [];
     let isCancelled = false;
     let lastDetonateTick = introCinemaRef?.current?.detonateTick ?? 0;
-    let lastAstroPulseTick = astrolabePulseRef?.current?.tick ?? 0;
+    let lastConstellationPulseTick = constellationPulseRef?.current?.tick ?? 0;
 
     // Pre-allocated scratch buffers (0 heap allocations in renderFrame)
-    const ptsX = new Float32Array(5);
-    const ptsY = new Float32Array(5);
-    const astroRingsScratch: [AstroRingSpec, AstroRingSpec, AstroRingSpec] = [
-      { pitch: 0, roll: 0, rMult: 1, yOff: 0, speed: 0.4 },
-      { pitch: 0, roll: 0, rMult: 0.8, yOff: 0, speed: -0.5 },
-      { pitch: 0, roll: 0, rMult: 0.55, yOff: 0, speed: 0.7 },
-    ];
+    const ptsX = new Float32Array(4);
+    const ptsY = new Float32Array(4);
+    const starX = new Float32Array(8);
+    const starY = new Float32Array(8);
+    const starScale = new Float32Array(8);
+    const starAlpha = new Float32Array(8);
+    const starProjScratch: ConstellationProjOut = { x: 0, y: 0, scale: 1, alpha: 1, focus: 0 };
+    const microProjScratch: ConstellationProjOut = { x: 0, y: 0, scale: 1, alpha: 1, focus: 0 };
     const projOut = { sx: 0, sy: 0, scale: 1 };
     const ringOut = { x: 0, y: 0, z: 0 };
 
@@ -259,7 +443,7 @@ export function HeroInkExplosionCanvas({
         const s2 = Math.sin(i * 78.233 + 2.1) * 43758.5453;
         const r2 = s2 - Math.floor(s2);
 
-        const isComet = i === 11 || i === 59 || i === 117 || i === 169;
+        const isComet = i === 8 || i === 41 || i === 77 || i === 109;
         const radius = baseSpan * cfg.rScale * (0.76 + r1 * 0.48);
 
         nextMeteors.push({
@@ -279,22 +463,21 @@ export function HeroInkExplosionCanvas({
           dispY: 0,
           vx: 0,
           vy: 0,
-          isAstroMember: i < astroMemberCap,
-          astroRingIdx: (i % 3) as 0 | 1 | 2,
         });
       }
       meteors = nextMeteors;
 
-      const starCount = lowEnd ? 48 : 95;
+      const starCount = lowEnd ? 40 : 68;
       const nextStars: Array<{ x: number; y: number; r: number; a: number; depth: number }> = [];
       for (let i = 0; i < starCount; i++) {
         const s1 = Math.sin(i * 39.346 + 5.2) * 43758.5453;
         const s2 = Math.sin(i * 91.113 + 1.9) * 43758.5453;
+        const tier = i % 3;
         nextStars.push({
           x: (s1 - Math.floor(s1)) * width,
           y: (s2 - Math.floor(s2)) * height,
-          r: 0.65 + (i % 3) * 0.42,
-          a: 0.08 + (i % 5) * 0.045,
+          r: 0.75 + tier * 0.4,
+          a: tier === 0 ? 0.11 : tier === 1 ? 0.19 : 0.28,
           depth: 0.5 + (i % 4) * 0.35,
         });
       }
@@ -372,12 +555,12 @@ export function HeroInkExplosionCanvas({
         }
       }
 
-      const astroPulse = astrolabePulseRef?.current;
-      if (astroPulse && astroPulse.tick !== lastAstroPulseTick) {
-        lastAstroPulseTick = astroPulse.tick;
+      const pulse = constellationPulseRef?.current;
+      if (pulse && pulse.tick !== lastConstellationPulseTick) {
+        lastConstellationPulseTick = pulse.tick;
         if (!reducedMotion) {
-          pushShockwave(astroPulse.x, astroPulse.y, Math.min(width, height) * 0.34, 0.85, "#2F6BF2");
-          spawnRadialSparks(astroPulse.x, astroPulse.y, 14, 2.4);
+          pushShockwave(pulse.x, pulse.y, Math.min(width, height) * 0.34, 0.85, "#2F6BF2");
+          spawnRadialSparks(pulse.x, pulse.y, 14, 2.4);
         }
       }
 
@@ -426,11 +609,11 @@ export function HeroInkExplosionCanvas({
 
       const stage = Math.max(0, Math.min(2, cosmosStageRef?.current ?? 0));
       const exitP = clamp01(cosmosExitRef?.current ?? 0);
-      const astroForm = clamp01(astrolabeFormRef?.current ?? 0);
-      const af = astroForm * astroForm * (3 - 2 * astroForm);
-      const astroPillar = Math.max(0, Math.min(3, astrolabePillarRef?.current ?? 0));
-      const astroBurst = clamp01(astrolabeBurstRef?.current ?? 0);
-      const userSpin = astrolabeSpinRef?.current ?? 0;
+      const rawBlend = clamp01(sectorBlendRef?.current ?? 0);
+      const sectorBlend = rawBlend * rawBlend * (3 - 2 * rawBlend);
+      const pillarProg = Math.max(0, Math.min(3, sectorPillarRef?.current ?? 0));
+      const burstOut = clamp01(sectorBurstRef?.current ?? 0);
+      const sectorVis = sectorBlend * (1 - burstOut);
 
       const s01 = Math.min(1, stage);
       const ease01 = s01 * s01 * (3 - 2 * s01);
@@ -438,7 +621,7 @@ export function HeroInkExplosionCanvas({
       const ease12 = s12 * s12 * (3 - 2 * s12);
 
       const globalAlpha =
-        (1 - ease01 * 0.22 - ease12 * 0.36) * Math.max(0, 1 - exitP * 1.25);
+        (1 - ease01 * 0.2 - ease12 * 0.36) * Math.max(0, 1 - exitP * 1.25);
       if (globalAlpha <= 0.01) {
         ctx.clearRect(0, 0, width, height);
         return;
@@ -446,18 +629,53 @@ export function HeroInkExplosionCanvas({
 
       ctx.clearRect(0, 0, width, height);
 
-      const cx = width * 0.5 + ease12 * width * 0.04;
-      const cy = height * 0.5 - ease12 * height * 0.03;
+      const scene2Hold = ease01 * (1 - ease12);
+      const maxWayIdx = GALAXY_POV_WAYPOINTS.length - 1;
+      const clampedProg = Math.max(0, Math.min(maxWayIdx, pillarProg));
+      const pIdx0 = Math.floor(clampedProg);
+      const pIdx1 = Math.min(maxWayIdx, pIdx0 + 1);
+      const pFrac = clampedProg - pIdx0;
+      const pSmooth = pFrac * pFrac * (3 - 2 * pFrac);
+      const w0 = GALAXY_POV_WAYPOINTS[pIdx0];
+      const w1 = GALAXY_POV_WAYPOINTS[pIdx1];
+      const transitSin = Math.sin(pFrac * Math.PI);
+      const transitWarp = scene2Hold * transitSin * transitSin;
+
+      const povYaw = w0.yaw + (w1.yaw - w0.yaw) * pSmooth;
+      const povPitch = w0.pitch + (w1.pitch - w0.pitch) * pSmooth;
+      const povCoreX = w0.coreX + (w1.coreX - w0.coreX) * pSmooth;
+      const povCoreY = w0.coreY + (w1.coreY - w0.coreY) * pSmooth;
+      const povZoom = w0.zoom + (w1.zoom - w0.zoom) * pSmooth;
+      const povCamZ = w0.camZ + (w1.camZ - w0.camZ) * pSmooth;
+
+      const cx = width * 0.5 + scene2Hold * (povCoreX * width) + ease12 * width * 0.04;
+      const cy = height * 0.5 + scene2Hold * (povCoreY * height) - ease12 * height * 0.03;
       const fov = Math.max(680, width * 0.74);
 
       const speedMult =
-        introSpeedMult * (1 - ease01 * 0.25 - ease12 * 0.36);
+        introSpeedMult * (1 + transitWarp * 0.45 - ease01 * 0.25 - ease12 * 0.36);
       const expandMult =
-        galaxyScale * (1 + ease01 * 0.85 - ease12 * 0.32 + exitP * 0.85);
-      const camZOffset = introCamZ + ease01 * 210 - ease12 * 95 + exitP * 180;
+        galaxyScale *
+        (1 +
+          scene2Hold * (povZoom - 1 - transitWarp * 0.22) -
+          ease12 * 0.24 +
+          exitP * 0.85);
+      const camZOffset =
+        introCamZ +
+        scene2Hold * (povCamZ - transitWarp * 110) -
+        ease12 * 95 +
+        exitP * 180;
 
-      const camYaw = introYaw + Math.sin(timeSec * 0.16) * 0.04 + ease12 * 0.62;
-      const camPitch = introPitch + Math.cos(timeSec * 0.13) * 0.03 + ease01 * 0.14 + ease12 * 0.38;
+      const camYaw =
+        introYaw +
+        Math.sin(timeSec * 0.16) * 0.04 +
+        scene2Hold * povYaw +
+        ease12 * 0.62;
+      const camPitch =
+        introPitch +
+        Math.cos(timeSec * 0.13) * 0.03 +
+        scene2Hold * povPitch +
+        ease12 * 0.38;
 
       const mx = pointerRef.current.x;
       const my = pointerRef.current.y;
@@ -465,26 +683,41 @@ export function HeroInkExplosionCanvas({
       const hoverRadius = 155;
       const hoverRadSq = hoverRadius * hoverRadius;
 
-      // Smoothly lerp pointer 3D Astrolabe tilt (+/-0.24 rad)
-      const targetTiltYaw = pointerActive ? ((mx - width * 0.5) / width) * 0.48 : 0;
-      const targetTiltPitch = pointerActive ? ((my - height * 0.5) / height) * 0.48 : 0;
-      smoothTiltRef.current.yaw += (targetTiltYaw - smoothTiltRef.current.yaw) * 0.09;
-      smoothTiltRef.current.pitch += (targetTiltPitch - smoothTiltRef.current.pitch) * 0.09;
+      // Smoothly lerp normalized (-1..1) pointer parallax shared 1:1 between Canvas and DOM star cards
+      const targetPX = pointerActive
+        ? Math.max(-1, Math.min(1, (mx - width * 0.5) / (width * 0.5)))
+        : 0;
+      const targetPY = pointerActive
+        ? Math.max(-1, Math.min(1, (my - height * 0.5) / (height * 0.5)))
+        : 0;
+      smoothTiltRef.current.yaw += (targetPX - smoothTiltRef.current.yaw) * 0.085;
+      smoothTiltRef.current.pitch += (targetPY - smoothTiltRef.current.pitch) * 0.085;
+      if (pointerParallaxRef?.current) {
+        pointerParallaxRef.current.x = smoothTiltRef.current.yaw;
+        pointerParallaxRef.current.y = smoothTiltRef.current.pitch;
+      }
+      const parallaxX = smoothTiltRef.current.yaw;
+      const parallaxY = smoothTiltRef.current.pitch;
 
-      // 1. Background Starfield + Hyperspeed Radial Warp Streaks during Opening Fly-Through
-      const flyPush = 1 + (introCamZ + 920) / 920 * 0.22;
-      for (let i = 0; i < stars.length; i++) {
-        const st = stars[i];
-        const sx =
-          cx +
-          (st.x - width * 0.5) * (flyPush + ease01 * 0.24 * st.depth) -
-          ease12 * 45 * st.depth;
-        const sy =
-          cy +
-          (st.y - height * 0.5) * (flyPush + ease01 * 0.24 * st.depth) -
-          ease12 * 22 * st.depth;
-
-        if (warpFactor > 0.015) {
+      // 1. Background Starfield + 2-Axis Galactic Flight Parallax + Mid-Flight Transit Streaks
+      const flyPush = 1 + ((introCamZ + 920) / 920) * 0.22;
+      sampleSkyCameraInto(pillarProg, skyCamProjScratch);
+      const shiftX = scene2Hold * skyCamProjScratch.x * width * 0.44;
+      const shiftY = scene2Hold * skyCamProjScratch.y * height * 0.36;
+      const starZoomX = flyPush + ease01 * 0.24;
+      if (warpFactor > 0.015) {
+        for (let i = 0; i < stars.length; i++) {
+          const st = stars[i];
+          const sx =
+            cx +
+            (st.x - width * 0.5) * (flyPush + ease01 * 0.24 * st.depth) -
+            shiftX * st.depth -
+            ease12 * 45 * st.depth;
+          const sy =
+            cy +
+            (st.y - height * 0.5) * (flyPush + ease01 * 0.24 * st.depth) -
+            shiftY * st.depth -
+            ease12 * 22 * st.depth;
           const dx = sx - cx;
           const dy = sy - cy;
           const dist = Math.hypot(dx, dy) || 1;
@@ -496,12 +729,71 @@ export function HeroInkExplosionCanvas({
           ctx.moveTo(sx, sy);
           ctx.lineTo(sx + (dx / dist) * streakLen, sy + (dy / dist) * streakLen);
           ctx.stroke();
-        } else {
-          ctx.fillStyle = "#C7D8FC";
-          ctx.globalAlpha = st.a * Math.max(0.35, globalAlpha);
+        }
+      } else {
+        ctx.fillStyle = "#C7D8FC";
+        const starBaseScale = Math.max(0.35, globalAlpha);
+        const sizeMult = 1 + ease01 * 0.22;
+        for (let tier = 0; tier < 3; tier++) {
+          const tierAlpha = tier === 0 ? 0.11 : tier === 1 ? 0.19 : 0.28;
+          ctx.globalAlpha = tierAlpha * starBaseScale;
           ctx.beginPath();
-          ctx.arc(sx, sy, st.r * (1 + ease01 * 0.22), 0, Math.PI * 2);
+          const sr = (0.75 + tier * 0.4) * sizeMult;
+          const diam = sr * 2;
+          for (let i = tier; i < stars.length; i += 3) {
+            const st = stars[i];
+            const zoomFactor = flyPush + (starZoomX - flyPush) * st.depth;
+            const rawSx =
+              cx +
+              (st.x - width * 0.5) * zoomFactor -
+              shiftX * st.depth -
+              ease12 * 45 * st.depth;
+            const rawSy =
+              cy +
+              (st.y - height * 0.5) * zoomFactor -
+              shiftY * st.depth -
+              ease12 * 22 * st.depth;
+            const sx = ((rawSx % width) + width) % width;
+            const sy = ((rawSy % height) + height) % height;
+            ctx.rect(sx - sr, sy - sr, diam, diam);
+          }
           ctx.fill();
+        }
+
+        if (transitWarp > 0.08 && !reducedMotion) {
+          const sky0 = SECTOR_SKY_COORDS[pIdx0];
+          const sky1 = SECTOR_SKY_COORDS[pIdx1];
+          const vdx = (sky1.x - sky0.x) * width;
+          const vdy = (sky1.y - sky0.y) * height;
+          const vLen = Math.hypot(vdx, vdy) || 1;
+          const trailUx = -vdx / vLen;
+          const trailUy = -vdy / vLen;
+          const streakMax = transitWarp * 46;
+
+          ctx.strokeStyle = "#9DB8FB";
+          ctx.lineWidth = 1.05;
+          ctx.globalAlpha = transitWarp * 0.42 * starBaseScale;
+          ctx.beginPath();
+          for (let i = 0; i < stars.length; i += 3) {
+            const st = stars[i];
+            const zoomFactor = flyPush + (starZoomX - flyPush) * st.depth;
+            const rawSx =
+              cx +
+              (st.x - width * 0.5) * zoomFactor -
+              shiftX * st.depth -
+              ease12 * 45 * st.depth;
+            const rawSy =
+              cy +
+              (st.y - height * 0.5) * zoomFactor -
+              shiftY * st.depth -
+              ease12 * 22 * st.depth;
+            const sx = ((rawSx % width) + width) % width;
+            const sy = ((rawSy % height) + height) % height;
+            const sl = streakMax * st.depth;
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + trailUx * sl, sy + trailUy * sl);
+          }
+          ctx.stroke();
         }
       }
 
@@ -607,216 +899,13 @@ export function HeroInkExplosionCanvas({
         ctx.fill();
       }
 
-      // 4. Interpolate Scene 2 Articulated 3D Cosmic Astrolabe Gimbal Specs
-      const isMobile = width < 768;
-      const astroCx = isMobile ? width * 0.5 : width * 0.69;
-      const astroCy = isMobile ? height * 0.72 : height * 0.5;
-      const astroR = isMobile
-        ? Math.min(width * 0.32, height * 0.2)
-        : Math.min(width * 0.19, height * 0.34);
-      const astroFov = Math.max(540, astroR * 2.8);
-      const burstScale = 1 + astroBurst * 0.55;
-
-      const pLow = Math.min(3, Math.floor(astroPillar));
-      const pHigh = Math.min(3, Math.ceil(astroPillar));
-      const pFrac = astroPillar - pLow;
-      const pSmooth = pFrac * pFrac * (3 - 2 * pFrac);
-      const presetA = ASTROLABE_PRESETS[pLow];
-      const presetB = ASTROLABE_PRESETS[pHigh];
-
-      for (let r = 0; r < 3; r++) {
-        const a = presetA[r];
-        const b = presetB[r];
-        const dst = astroRingsScratch[r];
-        dst.pitch = a.pitch + (b.pitch - a.pitch) * pSmooth + smoothTiltRef.current.pitch * 0.55;
-        dst.roll = a.roll + (b.roll - a.roll) * pSmooth;
-        dst.rMult = a.rMult + (b.rMult - a.rMult) * pSmooth;
-        dst.yOff = (a.yOff + (b.yOff - a.yOff) * pSmooth) * astroR * burstScale;
-        dst.speed = a.speed + (b.speed - a.speed) * pSmooth;
-      }
-
-      const astroYawBase = userSpin + smoothTiltRef.current.yaw;
-
-      // Render Astrolabe Gimbal Wireframe, Core & Interactive Hover Tether (Scene 2)
-      if (af > 0.015) {
-        const vis = af * Math.max(0.22, 1 - astroBurst * 0.6) * (isMobile ? 0.72 : 1);
-
-        // Articulated 3D Gimbal Rings (Poised in Pillar Sculpture) + Degree Ticks + Inner Vernier Arcs
-        for (let r = 0; r < 3; r++) {
-          const spec = astroRingsScratch[r];
-          const ringYaw = astroYawBase;
-          const ringRad = astroR * spec.rMult * burstScale;
-
-          ctx.strokeStyle = r === 1 ? "rgba(157,184,251,0.52)" : "rgba(47,107,242,0.58)";
-          ctx.lineWidth = r === 0 ? 1.5 : 1.1;
-          ctx.globalAlpha = vis * globalAlpha;
-          ctx.beginPath();
-          const segs = 64;
-          for (let s = 0; s <= segs; s++) {
-            const a = (s / segs) * Math.PI * 2;
-            ringOrbitPoint3DInto(ringRad, spec.yOff, spec.pitch, spec.roll, a, 1);
-            project3DInto(
-              ringOut.x,
-              ringOut.y,
-              ringOut.z,
-              ringYaw,
-              0.08,
-              astroCx,
-              astroCy,
-              astroFov,
-              0
-            );
-            if (s === 0) ctx.moveTo(projOut.sx, projOut.sy);
-            else ctx.lineTo(projOut.sx, projOut.sy);
-          }
-          ctx.stroke();
-
-          // Subtle inner dashed vernier ring on outer gyroscope shell
-          if (r === 0) {
-            ctx.save();
-            ctx.strokeStyle = "rgba(199,216,252,0.28)";
-            ctx.lineWidth = 0.9;
-            ctx.setLineDash([4, 9]);
-            ctx.globalAlpha = vis * globalAlpha;
-            ctx.beginPath();
-            for (let s = 0; s <= 48; s++) {
-              const a = (s / 48) * Math.PI * 2;
-              ringOrbitPoint3DInto(ringRad * 0.92, spec.yOff, spec.pitch, spec.roll, a, 1);
-              project3DInto(
-                ringOut.x,
-                ringOut.y,
-                ringOut.z,
-                ringYaw,
-                0.08,
-                astroCx,
-                astroCy,
-                astroFov,
-                0
-              );
-              if (s === 0) ctx.moveTo(projOut.sx, projOut.sy);
-              else ctx.lineTo(projOut.sx, projOut.sy);
-            }
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // 8 Cardinal & Diagonal Degree Tick Nodes along each ring
-          ctx.fillStyle = r === 0 ? "#F4F5F8" : "#9DB8FB";
-          for (let d = 0; d < 8; d++) {
-            const a = (d / 8) * Math.PI * 2;
-            ringOrbitPoint3DInto(ringRad, spec.yOff, spec.pitch, spec.roll, a, 1);
-            project3DInto(
-              ringOut.x,
-              ringOut.y,
-              ringOut.z,
-              ringYaw,
-              0.08,
-              astroCx,
-              astroCy,
-              astroFov,
-              0
-            );
-            ctx.globalAlpha = (d % 2 === 0 ? 0.72 : 0.36) * vis * globalAlpha;
-            ctx.beginPath();
-            ctx.arc(projOut.sx, projOut.sy, d % 2 === 0 ? 2.1 : 1.3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        // Pillar 04 Database: Subtle Glowing Meridian Connectors linking the 3 Saturn Tiers
-        const dbWeight = clamp01(astroPillar - 2);
-        if (dbWeight > 0.08) {
-          for (let m = 0; m < 4; m++) {
-            const a = (m / 4) * Math.PI * 2 + astroYawBase;
-            ringOrbitPoint3DInto(
-              astroRingsScratch[0].rMult * astroR * burstScale,
-              astroRingsScratch[0].yOff,
-              astroRingsScratch[0].pitch,
-              0,
-              a,
-              1
-            );
-            project3DInto(
-              ringOut.x,
-              ringOut.y,
-              ringOut.z,
-              astroYawBase,
-              0.08,
-              astroCx,
-              astroCy,
-              astroFov,
-              0
-            );
-            const topX = projOut.sx;
-            const topY = projOut.sy;
-
-            ringOrbitPoint3DInto(
-              astroRingsScratch[2].rMult * astroR * burstScale,
-              astroRingsScratch[2].yOff,
-              astroRingsScratch[2].pitch,
-              0,
-              a,
-              1
-            );
-            project3DInto(
-              ringOut.x,
-              ringOut.y,
-              ringOut.z,
-              astroYawBase,
-              0.08,
-              astroCx,
-              astroCy,
-              astroFov,
-              0
-            );
-
-            ctx.save();
-            ctx.strokeStyle = "#9DB8FB";
-            ctx.lineWidth = 1.05;
-            ctx.setLineDash([4, 6]);
-            ctx.globalAlpha = dbWeight * 0.22 * vis * globalAlpha;
-            ctx.beginPath();
-            ctx.moveTo(topX, topY);
-            ctx.lineTo(projOut.sx, projOut.sy);
-            ctx.stroke();
-            ctx.restore();
-          }
-        }
-
-        // Central Pulsing Gravitational Astrolabe Core
-        const corePulse = 1 + Math.sin(timeSec * 2.6) * 0.08 + astroBurst * 0.65;
-        ctx.fillStyle = "#2F6BF2";
-        ctx.globalAlpha = 0.14 * vis * globalAlpha;
-        ctx.beginPath();
-        ctx.arc(astroCx, astroCy, 30 * corePulse, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#2F6BF2";
-        ctx.globalAlpha = 0.34 * vis * globalAlpha;
-        ctx.beginPath();
-        ctx.arc(astroCx, astroCy, 13 * corePulse, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#E0462E";
-        ctx.globalAlpha = Math.min(1, (0.75 + astroBurst * 0.25) * vis * globalAlpha);
-        ctx.beginPath();
-        ctx.arc(astroCx, astroCy, 5.2 + astroBurst * 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#F4F5F8";
-        ctx.globalAlpha = 0.92 * vis * globalAlpha;
-        ctx.beginPath();
-        ctx.arc(astroCx, astroCy, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 5. Delicate 3D Orbital Guide Rings (fade with intro & dim cleanly under Astrolabe)
+      // 4. Delicate 3D Orbital Guide Rings (One Continuous Universe)
       ctx.lineWidth = 1;
       for (let rIdx = 0; rIdx < RING_CONFIGS.length; rIdx++) {
         const cfg = RING_CONFIGS[rIdx];
         const ringRadius = Math.min(width, height * 1.48) * cfg.rScale;
         ctx.strokeStyle = rIdx === 1 ? "rgba(157,184,251,0.10)" : "rgba(47,107,242,0.13)";
-        ctx.globalAlpha = globalAlpha * ringReveal * (1 - af * 0.55);
+        ctx.globalAlpha = globalAlpha * ringReveal * (1 - sectorVis * 0.25);
         ctx.beginPath();
         const segs = 64;
         for (let s = 0; s <= segs; s++) {
@@ -829,7 +918,7 @@ export function HeroInkExplosionCanvas({
         ctx.stroke();
       }
 
-      // 6. 185 True-3D Perspective Orbital Meteors (110 lock onto rotating Astrolabe Gimbals in Scene 2!)
+      // 5. True-3D Perspective Orbital Meteors (Always in the ONE Universe)
       ctx.lineCap = "round";
 
       for (let i = 0; i < meteors.length; i++) {
@@ -843,43 +932,11 @@ export function HeroInkExplosionCanvas({
         ringOrbitPoint3DInto(mRadius, m.yOffset, m.tiltX, m.tiltZ, m.angle, expandMult);
         project3DInto(ringOut.x, ringOut.y, ringOut.z, camYaw, camPitch, cx, cy, fov, camZOffset);
 
-        const orbitHeadX = projOut.sx;
-        const orbitHeadY = projOut.sy;
+        const baseHeadX = projOut.sx;
+        const baseHeadY = projOut.sy;
         const orbitScale = projOut.scale;
 
-        if (orbitScale > 4.2 && (!m.isAstroMember || af < 0.25)) continue;
-
-        let baseHeadX = orbitHeadX;
-        let baseHeadY = orbitHeadY;
-        const morphAlpha = m.isAstroMember ? af : 0;
-        const ringSpec = astroRingsScratch[m.astroRingIdx];
-        const astroRingRad = astroR * ringSpec.rMult * burstScale;
-        const astroRingYaw = astroYawBase;
-        const astroHeadAngle = m.angle * 0.78 + timeSec * ringSpec.speed * 0.35;
-
-        if (morphAlpha > 0.005) {
-          ringOrbitPoint3DInto(
-            astroRingRad,
-            ringSpec.yOff,
-            ringSpec.pitch,
-            ringSpec.roll,
-            astroHeadAngle,
-            1
-          );
-          project3DInto(
-            ringOut.x,
-            ringOut.y,
-            ringOut.z,
-            astroRingYaw,
-            0.08,
-            astroCx,
-            astroCy,
-            astroFov,
-            0
-          );
-          baseHeadX = orbitHeadX + (projOut.sx - orbitHeadX) * morphAlpha;
-          baseHeadY = orbitHeadY + (projOut.sy - orbitHeadY) * morphAlpha;
-        }
+        if (orbitScale > 4.2) continue;
 
         const liveX = baseHeadX + m.dispX;
         const liveY = baseHeadY + m.dispY;
@@ -921,18 +978,15 @@ export function HeroInkExplosionCanvas({
         m.dispX += m.vx * dtNorm;
         m.dispY += m.vy * dtNorm;
 
-        const clampedScale = Math.min(
-          2.2,
-          Math.max(0.52, orbitScale * (1 - morphAlpha) + morphAlpha * 1.05)
-        );
+        const clampedScale = Math.min(2.2, Math.max(0.52, orbitScale));
         const depthAlpha = Math.max(0.16, Math.min(1, (clampedScale - 0.48) * 1.38));
         const trailSpan = m.tailLen * (1 + warpFactor * 1.45);
 
-        ptsX[0] = baseHeadX + m.dispX;
-        ptsY[0] = baseHeadY + m.dispY;
+        ptsX[0] = liveX;
+        ptsY[0] = liveY;
 
-        for (let step = 1; step <= 4; step++) {
-          const frac = step * 0.25;
+        for (let step = 1; step <= 3; step++) {
+          const frac = step / 3;
           const a = m.angle - dir * trailSpan * frac;
           ringOrbitPoint3DInto(mRadius, m.yOffset, m.tiltX, m.tiltZ, a, expandMult);
           project3DInto(
@@ -946,37 +1000,9 @@ export function HeroInkExplosionCanvas({
             fov,
             camZOffset
           );
-          let segX = projOut.sx;
-          let segY = projOut.sy;
-
-          if (morphAlpha > 0.005) {
-            const aa = astroHeadAngle - dir * trailSpan * 0.9 * frac;
-            ringOrbitPoint3DInto(
-              astroRingRad,
-              ringSpec.yOff,
-              ringSpec.pitch,
-              ringSpec.roll,
-              aa,
-              1
-            );
-            project3DInto(
-              ringOut.x,
-              ringOut.y,
-              ringOut.z,
-              astroRingYaw,
-              0.08,
-              astroCx,
-              astroCy,
-              astroFov,
-              0
-            );
-            segX = segX + (projOut.sx - segX) * morphAlpha;
-            segY = segY + (projOut.sy - segY) * morphAlpha;
-          }
-
           const bendWeight = Math.pow(1 - frac, 1.3);
-          ptsX[step] = segX + m.dispX * bendWeight;
-          ptsY[step] = segY + m.dispY * bendWeight;
+          ptsX[step] = projOut.sx + m.dispX * bendWeight;
+          ptsY[step] = projOut.sy + m.dispY * bendWeight;
         }
 
         const baseStrokeW = Math.max(
@@ -984,7 +1010,7 @@ export function HeroInkExplosionCanvas({
           m.baseWidth * clampedScale * (1 + warpFactor * 0.4)
         );
 
-        // Pass 1: Tapered vibrant mid/rear meteor tail (segments 1..4)
+        // Pass 1: Tapered vibrant mid/rear meteor tail (segments 1..3)
         ctx.strokeStyle = m.isComet ? "#E0462E" : m.color;
         ctx.lineWidth = baseStrokeW * 0.72;
         ctx.globalAlpha = depthAlpha * (m.isComet ? 0.8 : 0.62) * globalAlpha;
@@ -992,7 +1018,6 @@ export function HeroInkExplosionCanvas({
         ctx.moveTo(ptsX[1], ptsY[1]);
         ctx.lineTo(ptsX[2], ptsY[2]);
         ctx.lineTo(ptsX[3], ptsY[3]);
-        ctx.lineTo(ptsX[4], ptsY[4]);
         ctx.stroke();
 
         // Pass 2: Incandescent leading head segment (segments 0..1)
@@ -1004,7 +1029,7 @@ export function HeroInkExplosionCanvas({
         ctx.lineTo(ptsX[1], ptsY[1]);
         ctx.stroke();
 
-        if (m.isComet || clampedScale > 0.96 || morphAlpha > 0.55) {
+        if (m.isComet || clampedScale > 1.12) {
           const headR = Math.max(1.2, baseStrokeW * 0.72);
           ctx.fillStyle = m.isComet ? "#E0462E" : "#2F6BF2";
           ctx.globalAlpha = depthAlpha * 0.28 * globalAlpha;
@@ -1020,135 +1045,288 @@ export function HeroInkExplosionCanvas({
         }
       }
 
-      // 7. Dotted Constellation Tethers + Live Hover Laser (drawn OVER rings & meteors so connections read unmistakably!)
-      if (af > 0.25 && !isMobile) {
-        const vis = af * Math.max(0.22, 1 - astroBurst * 0.6);
-        const linkVis = Math.min(1, (af - 0.25) / 0.35) * vis * globalAlpha;
-        const links = astrolabeLinksRef?.current;
+      // 6. Scene 2 — 4 Galactic Constellation Sectors inside ONE Universe (zero allocations)
+      if (sectorVis > 0.015) {
+        const hover = constellationHoverRef?.current;
 
-        if (links && links.active && links.nodes.length > 0) {
-          ctx.save();
+        for (let sIdx = 0; sIdx < CONSTELLATION_SECTORS.length; sIdx++) {
+          const d = sIdx - pillarProg;
+          if (Math.abs(d) >= 1.35) continue;
 
-          if (links.nodes.length >= 2) {
-            ctx.strokeStyle = "rgba(157, 184, 251, 0.28)";
-            ctx.lineWidth = 1.1;
-            ctx.setLineDash([2, 8]);
-            ctx.globalAlpha = 0.72 * linkVis;
-            ctx.beginPath();
-            for (let nIdx = 0; nIdx < links.nodes.length; nIdx++) {
-              const nd = links.nodes[nIdx];
-              if (nIdx === 0) ctx.moveTo(nd.x, nd.y);
-              else ctx.lineTo(nd.x, nd.y);
-            }
-            ctx.stroke();
+          const spec = CONSTELLATION_SECTORS[sIdx];
+          const count = spec.stars.length;
+          let sumX = 0;
+          let sumY = 0;
+          let sectorFocus = 0;
+          let sectorAlpha = 0;
+          let sectorScale = 1;
+
+          for (let i = 0; i < count; i++) {
+            const st = spec.stars[i];
+            projectConstellationStarInto(
+              sIdx,
+              st.nx,
+              st.ny,
+              st.depth,
+              pillarProg,
+              sectorBlend,
+              burstOut,
+              width,
+              height,
+              parallaxX,
+              parallaxY,
+              timeSec,
+              reducedMotion,
+              starProjScratch
+            );
+            starX[i] = starProjScratch.x;
+            starY[i] = starProjScratch.y;
+            starScale[i] = starProjScratch.scale;
+            starAlpha[i] = starProjScratch.alpha;
+            sumX += starProjScratch.x;
+            sumY += starProjScratch.y;
+            if (starProjScratch.focus > sectorFocus) sectorFocus = starProjScratch.focus;
+            if (starProjScratch.alpha > sectorAlpha) sectorAlpha = starProjScratch.alpha;
+            if (i === 0) sectorScale = starProjScratch.scale;
           }
 
-          ctx.lineCap = "round";
-          for (let nIdx = 0; nIdx < links.nodes.length; nIdx++) {
-            const nd = links.nodes[nIdx];
-            const midX = (astroCx + nd.x) * 0.5;
-            const midY = (astroCy + nd.y) * 0.5 - 16;
+          const secAlpha = sectorAlpha * globalAlpha;
+          if (secAlpha <= 0.015) continue;
 
-            // Pass 1: Royal-Blue Glow Dash
-            ctx.strokeStyle = "#2F6BF2";
-            ctx.lineWidth = nd.isPrimary ? 5.0 : 3.6;
-            ctx.setLineDash([3, 9]);
-            ctx.lineDashOffset = -timeSec * 22;
-            ctx.globalAlpha = (nd.isPrimary ? 0.34 : 0.24) * linkVis;
-            ctx.beginPath();
-            ctx.moveTo(astroCx, astroCy);
-            ctx.quadraticCurveTo(midX, midY, nd.x, nd.y);
-            ctx.stroke();
+          const avgX = sumX / count;
+          const avgY = sumY / count;
 
-            // Pass 2: Bright Crisp Dotted Cord
-            ctx.strokeStyle = nd.isPrimary ? "#FFFFFF" : "#C7D8FC";
-            ctx.lineWidth = nd.isPrimary ? 2.2 : 1.7;
-            ctx.setLineDash([2.5, 9.5]);
-            ctx.lineDashOffset = -timeSec * 22;
-            ctx.globalAlpha = (nd.isPrimary ? 0.94 : 0.78) * linkVis;
-            ctx.beginPath();
-            ctx.moveTo(astroCx, astroCy);
-            ctx.quadraticCurveTo(midX, midY, nd.x, nd.y);
-            ctx.stroke();
-
-            // Pass 3: Subtle Orbital Socket Ring around Connected Card
-            ctx.save();
-            ctx.translate(nd.x, nd.y);
-            ctx.rotate(timeSec * 0.45 * (nIdx % 2 === 0 ? 1 : -1));
-            ctx.strokeStyle = nd.isPrimary ? "#7EA6F8" : "rgba(157, 184, 251, 0.75)";
-            ctx.lineWidth = nd.isPrimary ? 1.35 : 1.05;
-            ctx.setLineDash([4, 6]);
-            ctx.globalAlpha = (nd.isPrimary ? 0.45 : 0.28) * linkVis;
-            ctx.beginPath();
-            ctx.arc(0, 0, nd.isPrimary ? 41 : 38, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-
-            // Pass 4: 2 Staggered Traveling Signal Pulses (Core -> Active Card)
-            ctx.setLineDash([]);
-            for (const pulseOffset of [0, 0.5]) {
-              const tPulse = (timeSec * 0.55 + nIdx * 0.21 + pulseOffset) % 1;
-              const invT = 1 - tPulse;
-              const bx = invT * invT * astroCx + 2 * invT * tPulse * midX + tPulse * tPulse * nd.x;
-              const by = invT * invT * astroCy + 2 * invT * tPulse * midY + tPulse * tPulse * nd.y;
-
-              ctx.fillStyle = "#2F6BF2";
-              ctx.globalAlpha = 0.32 * linkVis;
-              ctx.beginPath();
-              ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
-              ctx.fill();
-
-              ctx.fillStyle = "#FFFFFF";
-              ctx.globalAlpha = 0.95 * linkVis;
-              ctx.beginPath();
-              ctx.arc(bx, by, nd.isPrimary ? 2.4 : 1.9, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-
-          ctx.setLineDash([]);
-          ctx.restore();
-        }
-
-        // Live Hover Laser Tether & Rotating Reticle from Core -> Hovered Orbiting Satellite
-        const hover = astrolabeHoverRef?.current;
-        if (hover && hover.active && af > 0.35) {
-          const midX = (astroCx + hover.x) * 0.5;
-          const midY = (astroCy + hover.y) * 0.5 - 32;
-          const beamColor = hover.color || "#2F6BF2";
-
-          ctx.save();
-          ctx.strokeStyle = beamColor;
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([5, 6]);
-          ctx.lineDashOffset = -timeSec * 36;
-          ctx.globalAlpha = 0.78 * af * globalAlpha;
+          // Soft 2-layer cosmic nebula glow behind the sector (zero radial gradient allocations)
+          ctx.fillStyle = "#2F6BF2";
+          ctx.globalAlpha = 0.055 * secAlpha;
           ctx.beginPath();
-          ctx.moveTo(astroCx, astroCy);
-          ctx.quadraticCurveTo(midX, midY, hover.x, hover.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          const tPulse = (timeSec * 1.45) % 1;
-          const invT = 1 - tPulse;
-          const bx = invT * invT * astroCx + 2 * invT * tPulse * midX + tPulse * tPulse * hover.x;
-          const by = invT * invT * astroCy + 2 * invT * tPulse * midY + tPulse * tPulse * hover.y;
-          ctx.fillStyle = "#F4F5F8";
-          ctx.globalAlpha = 0.95 * af * globalAlpha;
-          ctx.beginPath();
-          ctx.arc(bx, by, 2.8, 0, Math.PI * 2);
+          ctx.arc(avgX, avgY, 185 * sectorScale, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.translate(hover.x, hover.y);
-          ctx.rotate(timeSec * 1.15);
-          ctx.strokeStyle = beamColor;
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([12, 8]);
-          ctx.globalAlpha = 0.72 * af * globalAlpha;
+          ctx.fillStyle = "#9DB8FB";
+          ctx.globalAlpha = 0.032 * secAlpha;
           ctx.beginPath();
-          ctx.arc(0, 0, 38, 0, Math.PI * 2);
+          ctx.arc(avgX, avgY, 92 * sectorScale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Decorative micro-stars & faint hairline rays tying the constellation into deep space
+          ctx.strokeStyle = "rgba(157, 184, 251, 0.16)";
+          ctx.lineWidth = 0.85;
+          ctx.globalAlpha = secAlpha;
+          ctx.beginPath();
+          for (let mIdx = 0; mIdx < spec.microStars.length; mIdx++) {
+            const ms = spec.microStars[mIdx];
+            if (ms.connectTo === undefined || ms.connectTo >= count) continue;
+            projectConstellationStarInto(
+              sIdx,
+              ms.nx,
+              ms.ny,
+              0.85,
+              pillarProg,
+              sectorBlend,
+              burstOut,
+              width,
+              height,
+              parallaxX,
+              parallaxY,
+              timeSec,
+              reducedMotion,
+              microProjScratch
+            );
+            ctx.moveTo(microProjScratch.x, microProjScratch.y);
+            ctx.lineTo(starX[ms.connectTo], starY[ms.connectTo]);
+          }
           ctx.stroke();
-          ctx.restore();
+
+          ctx.fillStyle = "#DCE8FF";
+          for (let mIdx = 0; mIdx < spec.microStars.length; mIdx++) {
+            const ms = spec.microStars[mIdx];
+            projectConstellationStarInto(
+              sIdx,
+              ms.nx,
+              ms.ny,
+              0.85,
+              pillarProg,
+              sectorBlend,
+              burstOut,
+              width,
+              height,
+              parallaxX,
+              parallaxY,
+              timeSec,
+              reducedMotion,
+              microProjScratch
+            );
+            const twinkle = reducedMotion
+              ? 0.7
+              : 0.45 + 0.45 * Math.sin(timeSec * 1.9 + ms.phase);
+            ctx.globalAlpha = twinkle * secAlpha * 0.72;
+            ctx.beginPath();
+            ctx.arc(
+              microProjScratch.x,
+              microProjScratch.y,
+              ms.r * microProjScratch.scale,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+
+          // Batched Secondary Constellation Edges
+          ctx.strokeStyle = "rgba(157, 184, 251, 0.44)";
+          ctx.lineWidth = 1.15;
+          ctx.globalAlpha = secAlpha * 0.78;
+          ctx.beginPath();
+          for (let eIdx = 0; eIdx < spec.edges.length; eIdx++) {
+            const [a, b, isPri] = spec.edges[eIdx];
+            if (isPri) continue;
+            ctx.moveTo(starX[a], starY[a]);
+            ctx.lineTo(starX[b], starY[b]);
+          }
+          ctx.stroke();
+
+          // Primary Constellation Bridge Edges (Glow + Crisp Core, zero save/restore)
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "#2F6BF2";
+          ctx.lineWidth = 4.5;
+          ctx.globalAlpha = secAlpha * 0.34;
+          ctx.beginPath();
+          for (let eIdx = 0; eIdx < spec.edges.length; eIdx++) {
+            const [a, b, isPri] = spec.edges[eIdx];
+            if (!isPri) continue;
+            ctx.moveTo(starX[a], starY[a]);
+            ctx.lineTo(starX[b], starY[b]);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "#F4F5F8";
+          ctx.lineWidth = 1.6;
+          ctx.globalAlpha = secAlpha * 0.86;
+          ctx.beginPath();
+          for (let eIdx = 0; eIdx < spec.edges.length; eIdx++) {
+            const [a, b, isPri] = spec.edges[eIdx];
+            if (!isPri) continue;
+            ctx.moveTo(starX[a], starY[a]);
+            ctx.lineTo(starX[b], starY[b]);
+          }
+          ctx.stroke();
+
+          // Traveling starlight pulse along active primary bridges
+          if (sectorFocus > 0.3 && !reducedMotion) {
+            const pulseAlpha = Math.min(1, (sectorFocus - 0.3) / 0.4) * secAlpha;
+            for (let eIdx = 0; eIdx < spec.edges.length; eIdx++) {
+              const [a, b, isPri] = spec.edges[eIdx];
+              if (!isPri) continue;
+              const tp = (timeSec * 0.42 + sIdx * 0.27 + eIdx * 0.19) % 1;
+              const px = starX[a] + (starX[b] - starX[a]) * tp;
+              const py = starY[a] + (starY[b] - starY[a]) * tp;
+              ctx.fillStyle = "#2F6BF2";
+              ctx.globalAlpha = 0.34 * pulseAlpha;
+              ctx.beginPath();
+              ctx.arc(px, py, 4.8, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "#FFFFFF";
+              ctx.globalAlpha = 0.94 * pulseAlpha;
+              ctx.beginPath();
+              ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Star Anchor Glows & Subtle Cross-Glints
+          for (let i = 0; i < count; i++) {
+            const st = spec.stars[i];
+            const sx = starX[i];
+            const sy = starY[i];
+            const sc = starScale[i];
+            const isApproaching = sectorFocus < 0.45;
+            if (!st.isPrimary && !isApproaching) continue;
+
+            ctx.fillStyle = st.isPrimary ? "#2F6BF2" : "#9DB8FB";
+            ctx.globalAlpha = (st.isPrimary ? 0.24 : 0.18) * secAlpha;
+            ctx.beginPath();
+            ctx.arc(sx, sy, (st.isPrimary ? 16 : 11) * sc, 0, Math.PI * 2);
+            ctx.fill();
+
+            const glintLen = (st.isPrimary ? 11 : 8) * sc;
+            ctx.strokeStyle = "#F4F5F8";
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = (isApproaching ? 0.72 : 0.44) * secAlpha;
+            ctx.beginPath();
+            ctx.moveTo(sx - glintLen, sy);
+            ctx.lineTo(sx + glintLen, sy);
+            ctx.moveTo(sx, sy - glintLen);
+            ctx.lineTo(sx, sy + glintLen);
+            ctx.stroke();
+          }
+
+          // Hover / Pinned Star Resonance (lights up connected edges & rotating reticle)
+          if (
+            hover &&
+            hover.active &&
+            hover.sectorIdx === sIdx &&
+            hover.starIdx >= 0 &&
+            hover.starIdx < count
+          ) {
+            const hIdx = hover.starIdx;
+            const beamColor = hover.color || "#2F6BF2";
+            const hx = starX[hIdx];
+            const hy = starY[hIdx];
+            const hScale = starScale[hIdx];
+
+            ctx.lineCap = "round";
+            for (let eIdx = 0; eIdx < spec.edges.length; eIdx++) {
+              const [a, b] = spec.edges[eIdx];
+              if (a !== hIdx && b !== hIdx) continue;
+              const other = a === hIdx ? b : a;
+              const ox = starX[other];
+              const oy = starY[other];
+
+              ctx.strokeStyle = beamColor;
+              ctx.lineWidth = 3.2;
+              ctx.globalAlpha = 0.48 * secAlpha;
+              ctx.beginPath();
+              ctx.moveTo(hx, hy);
+              ctx.lineTo(ox, oy);
+              ctx.stroke();
+
+              ctx.strokeStyle = "#FFFFFF";
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([4, 6]);
+              ctx.lineDashOffset = -timeSec * 28;
+              ctx.globalAlpha = 0.92 * secAlpha;
+              ctx.beginPath();
+              ctx.moveTo(hx, hy);
+              ctx.lineTo(ox, oy);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              if (!reducedMotion) {
+                const tp = (timeSec * 1.15 + eIdx * 0.23) % 1;
+                const px = hx + (ox - hx) * tp;
+                const py = hy + (oy - hy) * tp;
+                ctx.fillStyle = "#FFFFFF";
+                ctx.globalAlpha = 0.96 * secAlpha;
+                ctx.beginPath();
+                ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            ctx.translate(hx, hy);
+            ctx.rotate(timeSec * 0.95);
+            ctx.strokeStyle = beamColor;
+            ctx.lineWidth = 1.45;
+            ctx.setLineDash([10, 7]);
+            ctx.globalAlpha = 0.8 * secAlpha;
+            ctx.beginPath();
+            ctx.arc(0, 0, 40 * hScale, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.lineDashOffset = 0;
+            ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
+          }
+          ctx.lineCap = "butt";
         }
       }
 
@@ -1159,13 +1337,13 @@ export function HeroInkExplosionCanvas({
       if (isCancelled) return;
       width = Math.max(320, container.clientWidth || window.innerWidth);
       height = Math.max(320, container.clientHeight || window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      currentDpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 1.5);
 
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = width * currentDpr;
+      canvas.height = height * currentDpr;
       canvas.style.width = "100%";
       canvas.style.height = "100%";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
 
       buildCosmos();
       if (reducedMotion) {
@@ -1215,13 +1393,12 @@ export function HeroInkExplosionCanvas({
     introCinemaRef,
     cosmosStageRef,
     cosmosExitRef,
-    astrolabeFormRef,
-    astrolabePillarRef,
-    astrolabeBurstRef,
-    astrolabeSpinRef,
-    astrolabeHoverRef,
-    astrolabePulseRef,
-    astrolabeLinksRef,
+    sectorBlendRef,
+    sectorPillarRef,
+    sectorBurstRef,
+    constellationHoverRef,
+    constellationPulseRef,
+    pointerParallaxRef,
   ]);
 
   return (

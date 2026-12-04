@@ -181,6 +181,18 @@ const RICH_TECH_STACK: StackCardItem[] = [
     usedIn: ["StevBeq Lab & Tooling"],
   },
   {
+    id: "rust",
+    name: "Rust",
+    category: "Systems",
+    group: "backend-db",
+    role: "Systems & CLI",
+    accentHex: "#EA580C",
+    tintBg: "bg-orange-500/[0.09]",
+    description:
+      "Memory-safe systems code, high-speed CLI tooling, and WebAssembly-ready compute primitives.",
+    usedIn: ["StevBeq Lab & Tooling"],
+  },
+  {
     id: "postgresql",
     name: "PostgreSQL",
     category: "Database",
@@ -209,7 +221,7 @@ const RICH_TECH_STACK: StackCardItem[] = [
     name: "Supabase",
     category: "Cloud",
     group: "cloud-tools",
-    role: "Managed Postgres & Auth",
+    role: "Postgres & Auth",
     accentHex: "#10B981",
     tintBg: "bg-emerald-500/[0.09]",
     description:
@@ -221,7 +233,7 @@ const RICH_TECH_STACK: StackCardItem[] = [
     name: "Firebase",
     category: "Cloud",
     group: "cloud-tools",
-    role: "Mobile Sync & Auth",
+    role: "Mobile Sync",
     accentHex: "#F59E0B",
     tintBg: "bg-amber-400/[0.10]",
     description:
@@ -229,11 +241,23 @@ const RICH_TECH_STACK: StackCardItem[] = [
     usedIn: ["KwakTodo"],
   },
   {
+    id: "docker",
+    name: "Docker",
+    category: "Cloud",
+    group: "cloud-tools",
+    role: "Containers",
+    accentHex: "#2496ED",
+    tintBg: "bg-sky-500/[0.09]",
+    description:
+      "Deterministic service containers, isolated database runners, and parity across dev/staging environments.",
+    usedIn: ["Backend Services", "StevBeq Lab"],
+  },
+  {
     id: "vite",
     name: "Vite",
     category: "Build Tool",
     group: "cloud-tools",
-    role: "Fast HMR & Bundling",
+    role: "Fast Bundler",
     accentHex: "#8B5CF6",
     tintBg: "bg-violet-500/[0.08]",
     description:
@@ -245,7 +269,7 @@ const RICH_TECH_STACK: StackCardItem[] = [
     name: "Git & GitHub",
     category: "Workflow",
     group: "cloud-tools",
-    role: "Version Control & CI",
+    role: "Version Control",
     accentHex: "#EA580C",
     tintBg: "bg-orange-500/[0.08]",
     description:
@@ -274,13 +298,13 @@ const CORE_CAPABILITIES: ReadonlyArray<{
   },
   {
     title: "Backend & APIs",
-    detail: "Laravel · PHP · Python",
+    detail: "Laravel · PHP · Rust",
     logoId: "laravel",
     filter: "backend-db",
   },
   {
     title: "SQL & Cloud",
-    detail: "PostgreSQL · Supabase",
+    detail: "PostgreSQL · Docker · Supabase",
     logoId: "postgresql",
     filter: "cloud-tools",
   },
@@ -1511,7 +1535,7 @@ export function Layer2Dashboard() {
 
                     <div className="flex flex-wrap items-center gap-1">
                       {[
-                        { id: "all" as const, label: "All Domains (16)" },
+                        { id: "all" as const, label: `All Domains (${RICH_TECH_STACK.length})` },
                         { id: "frontend-mobile" as const, label: "Web & Mobile" },
                         { id: "backend-db" as const, label: "Backend & SQL" },
                         { id: "cloud-tools" as const, label: "Cloud & Tooling" },
@@ -1585,7 +1609,7 @@ export function Layer2Dashboard() {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                           {backendStack.map((tech) => (
                             <div
                               key={tech.id}
@@ -1622,7 +1646,7 @@ export function Layer2Dashboard() {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                           {cloudStack.map((tech) => (
                             <div
                               key={tech.id}
